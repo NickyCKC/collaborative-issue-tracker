@@ -26,14 +26,30 @@ def engine():
 
 
 @pytest.fixture
-def client(engine):
+def db(engine):
     with engine.connect() as connection:
         transaction = connection.begin()
         with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
             app.dependency_overrides[get_session] = lambda: session
             try:
-                with TestClient(app) as client:
-                    yield client
+                yield session
             finally:
                 app.dependency_overrides.clear()
         transaction.rollback()
+
+
+@pytest.fixture
+def anonymous(db):
+    with TestClient(app) as client:
+        yield client
+
+
+@pytest.fixture
+def client(anonymous):
+    result = anonymous.post('/api/auth/register', json={'username': 'test_owner', 'password': 'local-test-password'})
+    assert result.status_code == 201
+    anonymous.headers['X-CSRF-Token'] = result.json()['csrf_token']
+    workspace = anonymous.post('/api/workspaces', json={'name': 'Test workspace'})
+    assert workspace.status_code == 201
+    anonymous.workspace_id = workspace.json()['id']
+    return anonymous

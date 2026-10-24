@@ -4,21 +4,21 @@ from sqlalchemy.exc import IntegrityError
 
 
 def create_project(client, name='Website launch'):
-    response = client.post('/api/projects', json={'name': name, 'description': 'Launch checklist'})
+    response = client.post(f'/api/workspaces/{client.workspace_id}/projects', json={'name': name, 'description': 'Launch checklist'})
     assert response.status_code == 201
     return response.json()['id']
 
 
 def test_health_and_workspace(client):
     assert client.get('/api/health').json() == {'status': 'ok', 'database': 'postgresql'}
-    assert client.get('/api/workspace').json() == {'id': 1, 'name': 'Development workspace'}
+    assert client.get(f'/api/workspaces/{client.workspace_id}').json() == {'id': client.workspace_id, 'name': 'Test workspace', 'role': 'owner'}
 
 
 def test_project_lifecycle(client):
     project_id = create_project(client, '  Website launch  ')
     path = f'/api/projects/{project_id}'
     assert client.get(path).json()['name'] == 'Website launch'
-    assert any(item['id'] == project_id for item in client.get('/api/projects').json())
+    assert any(item['id'] == project_id for item in client.get(f'/api/workspaces/{client.workspace_id}/projects').json())
     updated = client.put(path, json={'name': 'Launch v2', 'description': 'Updated'})
     assert updated.status_code == 200
     assert updated.json()['description'] == 'Updated'
@@ -32,7 +32,7 @@ def test_project_lifecycle(client):
     {'name': 'Valid', 'description': 'x' * 5001}, {'name': 'Valid', 'workspace_id': 2},
 ])
 def test_invalid_project_rejected(client, body):
-    assert client.post('/api/projects', json=body).status_code == 422
+    assert client.post(f'/api/workspaces/{client.workspace_id}/projects', json=body).status_code == 422
 
 
 def test_issue_lifecycle_and_project_isolation(client):

@@ -1,5 +1,7 @@
 # Milestone 1: application design
 
+This document preserves the original milestone 1–3 design. Current accounts, scoped routes, permissions, and migration behavior are documented in [accounts-and-workspaces.md](accounts-and-workspaces.md).
+
 ## Problem and users
 
 A team needs a shared place to describe work, track its status, and discuss progress. An issue is a bug, feature request, or task. The initial implementation provides the smallest complete project/issue flow; team capabilities are deliberately staged.

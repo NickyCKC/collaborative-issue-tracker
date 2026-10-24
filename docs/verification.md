@@ -1,6 +1,34 @@
 # Verification record
 
-Recorded on October 24, 2026 (Asia/Singapore). Milestones 1–3 are implemented and verified to the scope below. Repository visibility was checked as private after creation.
+## Milestones 4–5 — October 25, 2026 (Asia/Singapore)
+
+Implemented and verified locally; final hosted checks are pending the milestone push.
+
+| Check | Observed result and scope |
+| --- | --- |
+| PostgreSQL integration suite | **72 passed**, including original lifecycle/validation checks plus accounts, cookie/session properties, expiry, replayed logout cookies, login rotation, CSRF/Origins, protected routes, password-reset revocation, workspace creation/roles, outsider reads/writes, Member restrictions, and local operator tools |
+| Interface suite | **17 passed** in jsdom: retained original workflows plus sign-in/registration/logout, workspace creation/switch/rename, directory, hidden Owner controls for Members, expired-session clearing, failed login, and CSRF request headers |
+| Build | TypeScript and Vite production build passed |
+| Database/model consistency | Migration 002 applied; `alembic check` reported no new upgrade operations |
+| Dependencies | `pip check` passed; `npm audit` reported zero known vulnerabilities at the time checked |
+| Actual HTTP | `python -m scripts.http_check` passed through the running Vite proxy, API, and PostgreSQL: two accounts, denied outsider access, local Member provisioning, restricted project creation, allowed issue update, project deletion guard, workspace rename, and logout |
+| Session persistence | A temporary account/session/workspace was created over HTTP; the API process was stopped and replaced; the original cookie still resolved the same user and Owner membership; logout then invalidated it |
+| Existing data | Local snapshot `issue_tracker_before_m4` taken before migration; legacy workspace/project/issue rows matched the snapshot afterward; temporary verification records were removed |
+| Source hygiene | Passwords, cookie tokens, database files, local snapshots/settings, dependencies, and generated bundles stay outside Git |
+
+No raw passwords, cookies, or session identifiers are included in this record. Existing Python/Node/PostgreSQL environment versions below still apply; added password-hashing versions are pinned in requirements.txt. The unchanged upstream Starlette test-client deprecation warning remains; all tests passed.
+
+### Current limitations
+
+- Local development only. Public registration/login abuse controls, verified identity/self-service recovery, HTTPS deployment/proxy setup, and a security review are not established. Operator recovery is a local maintenance tool.
+- No invitations, role-change/removal API, assignment, comments, board, search/pagination, or background notifications. Milestone 6 has not begun.
+- No duplicate-request guarantee or simultaneous-edit conflict detection yet.
+- Real browser rendering/focus/layout inspection remains unverified; tests use jsdom plus actual HTTP, not a real browser. The earlier browser-tool stop is documented below.
+- No production readiness, performance/load target, or comprehensive security certification is claimed.
+
+## Historical milestones 1–3
+
+Recorded on October 24, 2026 (Asia/Singapore). The historical results below describe the implementation at that checkpoint. Repository visibility was checked as private after creation.
 
 ## Observed results
 
@@ -23,7 +51,7 @@ Local environment: Windows x64, Python 3.13.14, Node 22.14.0, PostgreSQL 18.4, R
 
 The Python suite emits one upstream Starlette deprecation warning about its HTTPX test-client adapter. All checks pass; migration to that adapter's replacement is future dependency maintenance, not a hidden failed test.
 
-## Current limitations
+### Limitations at the milestone 1–3 checkpoint
 
 - Local, unauthenticated single-workspace development only. No production deployment.
 - No users, permissions, invitations, assignment, comments, board, search, pagination, or background notifications.

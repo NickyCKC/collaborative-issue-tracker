@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_serializer
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_serializer, field_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
@@ -11,6 +11,33 @@ Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length
 
 class RequestBody(BaseModel):
     model_config = ConfigDict(extra='forbid')
+
+
+class Credentials(RequestBody):
+    username: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r'^[a-z0-9_]{3,32}$')]
+    # Passwords are not trimmed or silently truncated.
+    password: Annotated[str, StringConstraints(min_length=12, max_length=128)]
+
+    @field_validator('username', mode='before')
+    @classmethod
+    def normalize_username(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    username: str
+
+
+class AuthRead(BaseModel):
+    user: UserRead
+    csrf_token: str
+    expires_at: datetime
+
+
+class WorkspaceInput(RequestBody):
+    name: Name
 
 
 class ProjectInput(RequestBody):
@@ -29,6 +56,13 @@ class WorkspaceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
+    role: Literal['owner', 'member']
+
+
+class MemberRead(BaseModel):
+    user_id: int
+    username: str
+    role: Literal['owner', 'member']
 
 
 class ProjectRead(ProjectInput):

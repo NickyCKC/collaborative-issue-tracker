@@ -1,45 +1,66 @@
-"""Exercise the real frontend proxy/API; remove only records created by this run."""
-import json
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
-from uuid import uuid4
+﻿"""Real HTTP checks through Vite. Uses and removes only its own fictional fixtures."""
+import secrets
+
+import httpx
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from backend.database import get_engine
+from backend.models import Issue, Membership, Project, User, Workspace
+from scripts.local_membership import grant_access
 
 BASE = 'http://127.0.0.1:5173'
+user_ids = []
+workspace_ids = []
+password = secrets.token_urlsafe(24)
+suffix = secrets.token_hex(4)
 
 
-def request(path, method='GET', body=None):
-    data = None if body is None else json.dumps(body).encode()
-    req = Request(BASE + path, data=data, method=method, headers={'Content-Type': 'application/json'})
-    with urlopen(req, timeout=10) as response:
-        payload = response.read()
-        return json.loads(payload) if payload else None
+def register(client, username):
+    response = client.post('/api/auth/register', json={'username': username, 'password': password})
+    assert response.status_code == 201
+    user_ids.append(response.json()['user']['id'])
+    client.headers['X-CSRF-Token'] = response.json()['csrf_token']
 
 
-project_id = None
-issue_id = None
 try:
-    with urlopen(BASE, timeout=10) as response:
-        assert response.status == 200 and b'Issue Tracker' in response.read()
-    assert request('/api/health')['database'] == 'postgresql'
-    project = request('/api/projects', 'POST', {'name': f'HTTP check {uuid4().hex[:8]}', 'description': 'Temporary verification fixture'})
-    project_id = project['id']
-    project_path = f'/api/projects/{project_id}'
-    project = request(project_path, 'PUT', {'name': project['name'], 'description': 'Updated through the frontend proxy'})
-    assert request(project_path)['description'] == project['description']
-    issue = request(project_path + '/issues', 'POST', {'title': 'Verify real HTTP flow'})
-    issue_id = issue['id']
-    issue_path = f'{project_path}/issues/{issue_id}'
-    updated = request(issue_path, 'PUT', {'title': issue['title'], 'description': 'Persisted', 'status': 'done', 'priority': 'high'})
-    assert updated['status'] == 'done'
-    assert request(issue_path)['priority'] == 'high'
-    try:
-        request(project_path, 'DELETE')
-        raise AssertionError('Nonempty project deletion unexpectedly succeeded')
-    except HTTPError as error:
-        assert error.code == 409
-    print('PASS: served frontend, PostgreSQL health, project/issue CRUD and deletion guard over real HTTP.')
+    with httpx.Client(base_url=BASE, timeout=15) as owner, httpx.Client(base_url=BASE, timeout=15) as member:
+        assert owner.get('/').status_code == 200
+        assert owner.get('/api/health').json()['database'] == 'postgresql'
+        assert owner.get('/api/workspaces').status_code == 401
+        register(owner, 'http_owner_' + suffix)
+        register(member, 'http_member_' + suffix)
+        response = owner.post('/api/workspaces', json={'name': 'Temporary HTTP verification'})
+        assert response.status_code == 201
+        workspace_id = response.json()['id']
+        workspace_ids.append(workspace_id)
+        workspace_path = f'/api/workspaces/{workspace_id}'
+        project = owner.post(workspace_path + '/projects', json={'name': 'HTTP check'}).json()
+        project_path = f"/api/projects/{project['id']}"
+        issue = owner.post(project_path + '/issues', json={'title': 'Verify authenticated HTTP'}).json()
+        issue_path = f"{project_path}/issues/{issue['id']}"
+        assert member.get(workspace_path).status_code == 404
+        assert member.get(project_path).status_code == 404
+        assert member.put(issue_path, json={'title': 'Forbidden'}).status_code == 404
+        with Session(get_engine()) as db:
+            grant_access(db, workspace_id, 'http_member_' + suffix)
+        assert member.get(workspace_path).json()['role'] == 'member'
+        assert member.post(workspace_path + '/projects', json={'name': 'Forbidden'}).status_code == 403
+        assert member.put(issue_path, json={'title': 'Verified', 'status': 'done', 'priority': 'high'}).status_code == 200
+        assert owner.get(issue_path).json()['status'] == 'done'
+        assert owner.delete(project_path).status_code == 409
+        assert owner.put(workspace_path, json={'name': 'Verified workspace'}).status_code == 200
+        assert member.post('/api/auth/logout').status_code == 204
+        assert member.get('/api/auth/me').status_code == 401
+        assert owner.delete(issue_path).status_code == 204
+        assert owner.delete(project_path).status_code == 204
+        print('PASS: real HTTP registration, sessions, workspace isolation, Member restrictions, CRUD, and logout.')
 finally:
-    if issue_id is not None:
-        request(f'/api/projects/{project_id}/issues/{issue_id}', 'DELETE')
-    if project_id is not None:
-        request(f'/api/projects/{project_id}', 'DELETE')
+    # Operator cleanup is intentionally not an account/workspace deletion API.
+    # Every ID below came from records created by this run; existing data is untouched.
+    with Session(get_engine()) as db, db.begin():
+        project_ids = select(Project.id).where(Project.workspace_id.in_(workspace_ids))
+        db.execute(delete(Issue).where(Issue.project_id.in_(project_ids)))
+        db.execute(delete(Project).where(Project.workspace_id.in_(workspace_ids)))
+        db.execute(delete(Workspace).where(Workspace.id.in_(workspace_ids)))
+        db.execute(delete(User).where(User.id.in_(user_ids)))

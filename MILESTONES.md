@@ -5,8 +5,8 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **1. Define the application** — [design](docs/design.md), user journeys, screen sketches, rules, API outline, schema, and [decision notes](docs/decisions/).
 - [x] **2. Establish the project foundation** — React/TypeScript, FastAPI, PostgreSQL, configuration, migrations, automated checks, and fresh database setup. Local and hosted checks passed; see verification record.
 - [x] **3. Build the first working issue flow** — local workspace; create/view/edit/delete projects and issues through the interface, persistent data, input validation, and safe project deletion. API, UI interaction, and real HTTP checks passed. Live browser visual QA is not claimed.
-- [ ] **4. Add accounts and secure sessions** — registration, login/logout, password hashing, session expiry, and unauthenticated-request rejection. Resolve verification/recovery and registration-abuse controls before unrestricted public access.
-- [ ] **5. Add workspaces and permissions** — workspace creation, membership, Owner/Member roles, and tested rejection of cross-workspace reads/writes.
+- [ ] **4. Add accounts and secure sessions** — implementation and local checks complete; final hosted verification pending. Public access remains gated; local operator recovery is provided.
+- [ ] **5. Add workspaces and permissions** — implementation and local checks complete; final hosted verification pending. Invitations and membership management remain milestone 6.
 - [ ] **6. Add invitations and membership management** — expiring single-use invitations, member removal, and protection of the last owner.
 - [ ] **7. Complete issue management** — assignment, list/board views, status/priority changes, consistent views, and rejection of invalid assignees.
 - [ ] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
@@ -43,4 +43,25 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Verify persisted records after a new API process starts.
 - [x] Record the exact interface/API verification scope and remaining limitations.
 
-No feature in milestones 4–14 is complete merely because a placeholder or plan exists.
+### 4 — accounts and sessions
+
+- [x] Register normalized usernames with validated passwords and Argon2id hashes.
+- [x] Sign in, restore sessions after refresh, sign out, and enforce absolute expiry.
+- [x] Reject missing/invented/expired sessions and replayed logged-out cookies.
+- [x] Use HttpOnly/SameSite cookies, CSRF checks, Origin checks, no-store responses, and redacted validation errors.
+- [x] Verify the same session survives a new backend process.
+- [x] Provide local operator recovery that revokes all account sessions; document the public registration/recovery gate.
+- [ ] Confirm final hosted checks and push the completion record.
+
+### 5 — workspace boundaries
+
+- [x] Create private workspaces with initial Owner membership in one transaction.
+- [x] List/switch only accessible workspaces; display the member directory and role.
+- [x] Enforce Owner-only workspace rename/project management and Member issue access in the backend.
+- [x] Reject outsider reads/writes for workspace, directory, project, and issue routes.
+- [x] Verify direct API bypass attempts, forged fields, and current membership rechecks.
+- [x] Preserve legacy development data without automatically granting it to a registrant.
+- [x] Provide explicit local operator claim/demo-member tools without starting the invitation milestone.
+- [ ] Confirm final hosted checks and push the completion record.
+
+No feature in milestones 6–14 is complete merely because a placeholder or plan exists. Live browser visual QA is still unverified; current UI evidence is interaction tests in jsdom and actual HTTP checks.

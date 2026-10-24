@@ -2,10 +2,14 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1–3 complete**. This is a local, single-workspace application. Accounts, invitations, permissions, comments, assignment, notifications, and deployment are planned, not implemented. Local verification passed 22 API tests and 8 interface tests; hosted GitHub checks also passed. Live browser visual QA remains unverified. See [MILESTONES.md](MILESTONES.md) for the full checklist, [verification](docs/verification.md) for evidence, and [design](docs/design.md) for the application rules.
+**Current stage:** milestones **1–3 complete**, with **4–5 implemented and under final verification**. Accounts, expiring sessions, private workspaces, and Owner/Member permissions are implemented. Local verification passed 72 API tests and 17 interface tests. The updated hosted checks are pending. Live browser visual QA remains unverified. See [MILESTONES.md](MILESTONES.md), [verification](docs/verification.md), and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
 
 ## What works
 
+- Register, sign in, sign out, and resume an unexpired server-stored session.
+- Create and switch private workspaces; see the member directory and your role.
+- Owners rename workspaces and manage projects; Members manage issues within their workspace.
+- Reject unauthenticated, expired-session, cross-workspace, and unauthorized Owner-only requests.
 - Create, view, edit, and delete projects.
 - Create, view, edit, and delete issues within a project.
 - Edit issue descriptions, status (To do / In progress / Done), and priority (Low / Medium / High).
@@ -15,7 +19,7 @@ A focused application for organizing projects and issues. Built with React, Type
 - Show loading, empty, retry, and save-error states. Failed saves preserve entered text.
 - Display UTC-backed timestamps in the viewer's local time.
 
-There is **no authentication yet**. Keep all services bound to `127.0.0.1`; do not publish this stage. The repository is private.
+Keep all services bound to `127.0.0.1`; do not publish this stage. Public registration-abuse protection and self-service account recovery are not implemented. Invitations, member/role changes, and member removal are milestone 6. The repository remains private.
 
 ## Windows setup
 
@@ -27,7 +31,7 @@ Set-Location C:\Dev\projects\portfolio\collaborative-issue-tracker
 
 On another computer, substitute your checkout location. Activation is optional; commands call the virtual environment's Python directly.
 
-### 1. Install dependencies once
+### 1. Install or update dependencies
 
 ```powershell
 python -m venv .venv
@@ -61,7 +65,7 @@ A **migration** is a versioned database change. Apply migrations before starting
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Expected: migration version `001 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data.
+Expected: migration version `002 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. When upgrading from milestone 3, stop the old API before applying the migration and restart it afterward.
 
 ### 4. Start the interface (terminal C)
 
@@ -69,11 +73,13 @@ Expected: migration version `001 (head)`, followed by Uvicorn listening on `http
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Expected: the Development workspace and a button to create the first project. The frontend sends `/api` requests through Vite to the backend; no cross-origin configuration is needed.
+Open **http://127.0.0.1:5173/**. Expected: a sign-in screen. Choose **Create an account**, register a username and unique local password, then create your first workspace and project. The frontend sends `/api` requests through Vite to the backend; no cross-origin configuration is needed.
 
-Create a project, create an issue, edit its status/priority, and reload the page. Records should remain. Issue deletion asks for confirmation. To delete a project, delete its issues first. Use fictional demonstration data only.
+Create a project and issue, edit its status/priority, and reload. Your session and records should remain. Issue deletion asks for confirmation; projects must be empty before deletion. Use fictional demonstration data only. Existing milestone-3 data is retained in the unclaimed legacy workspace and is never automatically granted to the first registrant; [explicit local recovery instructions](docs/accounts-and-workspaces.md#existing-milestone-3-data) explain how to claim it.
 
 Interactive API documentation: **http://127.0.0.1:8000/api/docs**. Health check: **http://127.0.0.1:8000/api/health**.
+
+In `/api/docs`, first register or sign in, then call `/api/auth/me` to obtain the session's `csrf_token`. Enter it in the `X-CSRF-Token` field for writes. The browser cookie identifies the session. These operations affect real local records, not a separate sandbox.
 
 Stop the frontend and API with `Ctrl+C`, then stop the database the same way. This preserves records for the next session.
 
@@ -97,7 +103,7 @@ The API tests use PostgreSQL, not SQLite. They apply migrations to a dedicated d
 With the API and frontend running, this additional check exercises the actual HTTP path and cleans up only its own temporary records:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\http_check.py
+.\.venv\Scripts\python.exe -m scripts.http_check
 ```
 
 ## External PostgreSQL (optional)
@@ -109,16 +115,16 @@ $env:DATABASE_URL = 'postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/issue_tra
 $env:TEST_DATABASE_URL = 'postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/issue_tracker_test'
 ```
 
-Then follow the migration/API/check steps above. `.env.example` documents these variables; `.env` files are not automatically loaded. Keep credentials out of Git and screenshots. Hosted checks supply their own database through environment variables.
+Then follow the migration/API/check steps above. `.env.example` documents these variables; `.env` files are not automatically loaded. Keep credentials out of Git and screenshots. Hosted checks supply their own database through environment variables. Keep the HTTP verification script's database settings pointed at the same local development database as the API; it uses operator access only to provision/remove its own fictional test records.
 
 ## Structure
 
 ```text
-backend/              API endpoints, validation, database connection, tables
+backend/              Accounts/sessions, scoped API, validation, database tables
 frontend/src/         React interface, API helper, forms, interface tests
 migrations/           Explicit versioned database schema
 tests/                PostgreSQL-backed API and constraint tests
-scripts/              Local database runner and HTTP verification
+scripts/              Local database, operator recovery/demo tools, HTTP checks
 docs/                 Design, decisions, and observed verification
 MILESTONES.md         Full roadmap and completion evidence
 ```
