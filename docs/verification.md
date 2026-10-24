@@ -1,6 +1,6 @@
 # Verification record
 
-Recorded on October 24, 2026 (Asia/Singapore). Local checks verify the milestone 1–3 implementation. Hosted checks are pending the first private GitHub push.
+Recorded on October 24, 2026 (Asia/Singapore). Milestones 1–3 are implemented and verified to the scope below. Repository visibility was checked as private after creation.
 
 ## Observed results
 
@@ -16,8 +16,10 @@ Recorded on October 24, 2026 (Asia/Singapore). Local checks verify the milestone
 | Real HTTP path | `scripts/http_check.py` passed through Vite `/api` proxy to FastAPI/PostgreSQL: served HTML, health, project/issue create/read/edit/delete, and 409 deletion guard |
 | Process restart persistence | Created a temporary project and issue, stopped the original API process, started a new one, and retrieved the same records/status/priority through the frontend proxy; removed only those temporary records afterward |
 | Source hygiene | Runtime database/credentials, virtual environment, dependency folders, and frontend build output confirmed ignored |
+| Clean source installation | Extracted committed source without dependencies or generated files; standard `npm ci` succeeded, followed by 8 passing interface tests and a successful TypeScript/production build |
+| Hosted GitHub checks | [Run 40105667369](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40105667369) passed on implementation commit `7ca99895117be0139076478343a5007010974105`: fresh Ubuntu checkout, PostgreSQL 18 service, pinned Python installation, migration/model checks, 22 API tests, clean npm installation, 8 interface tests, and frontend build |
 
-Local environment: Windows x64, Python 3.13.14, Node 22.14.0, React 19.3.1, Vite 8.3.5, Vitest 4.1.12. Python dependencies are pinned in requirements.txt; JavaScript dependencies are locked in package-lock.json. Initial dependency installation encountered an npm 11.2 dependency-resolution bug; npm 11.21.1 completed installation. A compatible Vitest patch removed two reported development-dependency advisories before delivery.
+Local environment: Windows x64, Python 3.13.14, Node 22.14.0, PostgreSQL 18.4, React 19.3.1, Vite 8.3.5, Vitest 4.1.12. Python dependencies are pinned in requirements.txt; JavaScript dependencies are locked in package-lock.json. Initial dependency installation encountered an npm 11.2 dependency-resolution bug; npm 11.21.1 completed installation. Standard npm 11.2 subsequently installed the locked clean source successfully. A compatible Vitest patch removed two reported development-dependency advisories before delivery.
 
 The Python suite emits one upstream Starlette deprecation warning about its HTTPX test-client adapter. All checks pass; migration to that adapter's replacement is future dependency maintenance, not a hidden failed test.
 
@@ -27,4 +29,4 @@ The Python suite emits one upstream Starlette deprecation warning about its HTTP
 - No users, permissions, invitations, assignment, comments, board, search, pagination, or background notifications.
 - No duplicate-request guarantee or simultaneous-edit conflict handling yet.
 - Browser automation stopped because the tool could not confidently determine the Chrome URL on Windows. No live screenshot, visual QA, or real-browser interaction pass is claimed. Interface interaction tests run in jsdom.
-- Hosted checks and clean-checkout results must be explicitly recorded before being claimed. Local build output has not been publicly deployed.
+- Hosted checks verify the source in a clean Linux environment; they do not exercise the Windows local PostgreSQL runner. Local build output has not been publicly deployed.
