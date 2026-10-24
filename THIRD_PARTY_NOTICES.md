@@ -1,0 +1,23 @@
+# Third-party dependencies and sources
+
+Application source is original. No complete issue-tracker template or external application code was copied. Dependency installation does not transfer ownership or remove license conditions.
+
+| Dependency | Role | License/source |
+| --- | --- | --- |
+| React / React DOM | Interface | MIT; https://github.com/facebook/react |
+| TypeScript | Type checking | Apache-2.0; https://github.com/microsoft/TypeScript |
+| Vite | Development server/build | MIT; https://github.com/vitejs/vite |
+| Vitest / Testing Library / jsdom | Interface verification | MIT; original notices remain in packages |
+| FastAPI | API | MIT; https://github.com/fastapi/fastapi |
+| Uvicorn | HTTP server | BSD-3-Clause; https://github.com/encode/uvicorn |
+| SQLAlchemy | Database mapping | MIT; https://github.com/sqlalchemy/sqlalchemy |
+| Alembic | Schema migrations | MIT; https://github.com/sqlalchemy/alembic |
+| psycopg | PostgreSQL driver | LGPL-3.0; https://www.psycopg.org/ |
+| PostgreSQL | Database | PostgreSQL License; https://www.postgresql.org/about/licence/ |
+| embedded-postgres | Development runner | MIT; https://github.com/leinelissen/embedded-postgres |
+| embedded PostgreSQL distribution | Development binaries | Packager and bundled-library notices apply; https://github.com/zonkyio/embedded-postgres-binaries |
+| pytest / HTTPX | API verification | MIT / BSD-3-Clause; original notices remain in packages |
+
+This is an attribution summary, not a replacement for full dependency licenses. Exact JavaScript dependencies are in package-lock.json; Python versions are in requirements.txt. Keep installed license/NOTICE files if redistributing dependency code or binaries. Runtime folders, database binaries, dependencies, and built bundles are excluded from Git. Review transitive dependencies and notices again before distribution or publication.
+
+Design references consulted: official FastAPI relational-database documentation, Vite guide, and embedded-postgres usage documentation. The React interface uses system fonts; no remote font, image, or icon assets are required.

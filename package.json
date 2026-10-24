@@ -1,0 +1,15 @@
+{
+  "name": "collaborative-issue-tracker",
+  "private": true,
+  "type": "module",
+  "workspaces": ["frontend"],
+  "scripts": {
+    "db": "node scripts/database.mjs",
+    "dev": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace frontend",
+    "test:ui": "npm run test --workspace frontend"
+  },
+  "devDependencies": {
+    "embedded-postgres": "18.4.0-beta.17"
+  }
+}

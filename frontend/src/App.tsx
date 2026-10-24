@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react'
+import { api } from './api'
+import type { Issue, Project } from './api'
+import Editor from './Editor'
+
+const statusLabels = { todo: 'To do', in_progress: 'In progress', done: 'Done' }
+type Modal = { kind: 'project'; project?: Project } | { kind: 'issue'; issue?: Issue }
+  | { kind: 'delete-project'; project: Project } | { kind: 'delete-issue'; issue: Issue }
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+}
+
+export default function App() {
+  const [workspace, setWorkspace] = useState('Development workspace')
+  const [projects, setProjects] = useState<Project[]>([])
+  const [projectId, setProjectId] = useState<number | null>(null)
+  const [issues, setIssues] = useState<Issue[]>([])
+  const [loadingProjects, setLoadingProjects] = useState(true)
+  const [loadingIssues, setLoadingIssues] = useState(false)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const [modal, setModal] = useState<Modal | null>(null)
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoadingProjects(true)
+    setError('')
+    Promise.all([
+      api<{ name: string }>('/workspace', { signal: controller.signal }),
+      api<Project[]>('/projects', { signal: controller.signal }),
+    ]).then(([workspace, projects]) => {
+      setWorkspace(workspace.name)
+      setProjects(projects)
+      setProjectId(current => projects.some(project => project.id === current) ? current : projects[0]?.id ?? null)
+    }).catch(error => { if (!controller.signal.aborted) setError(message(error)) })
+      .finally(() => { if (!controller.signal.aborted) setLoadingProjects(false) })
+    return () => controller.abort()
+  }, [revision])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setIssues([])
+    if (projectId === null) { setLoadingIssues(false); return }
+    setLoadingIssues(true)
+    api<Issue[]>(`/projects/${projectId}/issues`, { signal: controller.signal })
+      .then(setIssues)
+      .catch(error => { if (!controller.signal.aborted) setError(message(error)) })
+      .finally(() => { if (!controller.signal.aborted) setLoadingIssues(false) })
+    return () => controller.abort()
+  }, [projectId, revision])
+
+  const project = projects.find(item => item.id === projectId)
+  const completed = issues.filter(issue => issue.status === 'done').length
+
+  function changed(text: string) {
+    setModal(null)
+    setNotice(text)
+    setRevision(value => value + 1)
+  }
+
+  async function saveProject(data: FormData) {
+    if (modal?.kind !== 'project') return
+    const existing = modal.project
+    const saved = await api<Project>(existing ? `/projects/${existing.id}` : '/projects', {
+      method: existing ? 'PUT' : 'POST',
+      body: JSON.stringify({ name: data.get('name'), description: data.get('description') }),
+    })
+    setProjectId(saved.id)
+    changed(existing ? 'Project updated.' : 'Project created.')
+  }
+
+  async function saveIssue(data: FormData) {
+    if (modal?.kind !== 'issue' || projectId === null) return
+    const existing = modal.issue
+    await api<Issue>(`/projects/${projectId}/issues${existing ? `/${existing.id}` : ''}`, {
+      method: existing ? 'PUT' : 'POST',
+      body: JSON.stringify({ title: data.get('title'), description: data.get('description'), status: data.get('status'), priority: data.get('priority') }),
+    })
+    changed(existing ? 'Issue updated.' : 'Issue created.')
+  }
+
+  async function remove() {
+    if (modal?.kind === 'delete-project') {
+      await api(`/projects/${modal.project.id}`, { method: 'DELETE' })
+      changed('Project deleted.')
+    } else if (modal?.kind === 'delete-issue') {
+      await api(`/projects/${modal.issue.project_id}/issues/${modal.issue.id}`, { method: 'DELETE' })
+      changed('Issue deleted.')
+    }
+  }
+
+  return <div className="app-shell">
+    <aside className="sidebar" aria-label="Workspace navigation">
+      <a className="brand" href="/" aria-label="Issue Tracker home"><span className="brand-mark">it</span><span>Issue Tracker</span></a>
+      <div className="workspace"><span className="workspace-avatar">D</span><div><strong>{workspace}</strong><span>Local development</span></div></div>
+      <div className="sidebar-heading"><h2>Projects <span>{projects.length}</span></h2><button className="icon-button" aria-label="Create project" onClick={() => setModal({ kind: 'project' })}>+</button></div>
+      <nav aria-label="Projects">
+        {loadingProjects && !projects.length ? <p className="muted small">Loading projects…</p> : projects.map(item =>
+          <button key={item.id} className={`project-link ${projectId === item.id ? 'selected' : ''}`} aria-current={projectId === item.id ? 'page' : undefined}
+            onClick={() => { setProjectId(item.id); setNotice(''); setError('') }}><span className="project-icon">◇</span><span>{item.name}</span></button>)}
+        {!loadingProjects && !projects.length && <p className="muted small">Your projects will appear here.</p>}
+      </nav>
+      <div className="sidebar-footer"><span className="local-dot" /> Milestones 1–3<span className="muted">Accounts and sharing come later.</span></div>
+    </aside>
+
+    <main>
+      <header className="topbar"><span>{workspace} <span className="breadcrumb-separator">/</span> <strong>{project?.name ?? 'Projects'}</strong></span><span className="local-label">LOCAL WORKSPACE</span></header>
+      <div className="content">
+        {error && <div className="error-banner" role="alert"><span>{error}</span><button className="button secondary" onClick={() => setRevision(value => value + 1)}>Retry</button></div>}
+        <p className="sr-only" role="status">{notice}</p>
+        {loadingProjects && !projects.length ? <div className="empty-state"><p>Opening your workspace…</p></div> : !project ?
+          <section className="empty-state welcome"><span className="empty-symbol">◇</span><p className="eyebrow">A LITTLE STRUCTURE. A CLEARER DAY.</p><h1>Good work starts<br />with a project.</h1><p>Create a project to bring your tasks, ideas,<br />and next steps into one place.</p><button className="button primary" onClick={() => setModal({ kind: 'project' })}>+ Create your first project</button></section>
+          : <>
+            <section className="project-header"><div><p className="eyebrow">PROJECT OVERVIEW</p><h1>{project.name}</h1><p className="project-description">{project.description || 'A space to organize what comes next.'}</p></div><div className="project-actions"><button className="button secondary" onClick={() => setModal({ kind: 'project', project })}>Edit project</button><button className="icon-button" aria-label="Delete project" title="Delete project" onClick={() => setModal({ kind: 'delete-project', project })}>×</button></div></section>
+            <section className="summary" aria-label="Project summary">
+              <div><span className="muted">Total issues</span><strong>{loadingIssues ? '—' : issues.length}</strong></div>
+              <div><span className="muted">In progress</span><strong>{loadingIssues ? '—' : issues.filter(issue => issue.status === 'in_progress').length}</strong></div>
+              <div><span className="muted">Completed</span><strong>{loadingIssues ? '—' : completed}<small> / {loadingIssues ? '—' : issues.length}</small></strong></div>
+            </section>
+            <section className="issues-section" aria-labelledby="issues-heading">
+              <div className="section-heading"><div><h2 id="issues-heading">All issues <span className="count">{issues.length}</span></h2><p className="muted">One place for the work ahead.</p></div><button className="button primary" onClick={() => setModal({ kind: 'issue' })}>+ New issue</button></div>
+              {loadingIssues ? <div className="empty-state compact"><p>Loading issues…</p></div> : !issues.length ?
+                <div className="empty-state compact"><span className="empty-symbol">≡</span><h3>A clean slate.</h3><p>Add your first issue to turn an idea into a next step.</p><button className="button secondary" onClick={() => setModal({ kind: 'issue' })}>Create an issue</button></div>
+                : <ul className="issue-list">{issues.map(issue => <li key={issue.id}>
+                  <button className="issue-main" onClick={() => setModal({ kind: 'issue', issue })} aria-label={`Open issue ${issue.title}`}>
+                    <span className={`status-icon ${issue.status}`} aria-hidden="true">{issue.status === 'done' ? '✓' : issue.status === 'in_progress' ? '◐' : '○'}</span>
+                    <span className="issue-copy"><span className="issue-id">ISS-{issue.id}</span><strong>{issue.title}</strong></span>
+                    <span className={`status-badge ${issue.status}`}>{statusLabels[issue.status]}</span>
+                    <span className={`priority ${issue.priority}`}>{issue.priority}</span>
+                  </button>
+                  <button className="icon-button delete-issue" aria-label={`Delete issue ${issue.title}`} onClick={() => setModal({ kind: 'delete-issue', issue })}>×</button>
+                </li>)}</ul>}
+            </section>
+          </>}
+        <footer className="page-footer">A focused space for the work that matters.<span>Issue Tracker · v0.1</span></footer>
+      </div>
+    </main>
+
+    {modal?.kind === 'project' && <Editor title={modal.project ? 'Edit project' : 'Create project'} submitLabel={modal.project ? 'Save changes' : 'Create project'} onClose={() => setModal(null)} onSubmit={saveProject}>
+      <label>Project name<input name="name" required maxLength={80} defaultValue={modal.project?.name} placeholder="e.g. Website launch" /></label>
+      <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={5000} defaultValue={modal.project?.description} placeholder="What is this project about?" rows={3} /></label>
+    </Editor>}
+    {modal?.kind === 'issue' && <Editor title={modal.issue ? `Edit issue ISS-${modal.issue.id}` : 'Create issue'} submitLabel={modal.issue ? 'Save changes' : 'Create issue'} onClose={() => setModal(null)} onSubmit={saveIssue}>
+      <label>Issue title<input name="title" required maxLength={160} defaultValue={modal.issue?.title} placeholder="What needs to happen?" /></label>
+      <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={5000} defaultValue={modal.issue?.description} placeholder="Add context, steps, or an expected outcome." rows={5} /></label>
+      <div className="form-columns"><label>Status<select name="status" defaultValue={modal.issue?.status ?? 'todo'}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></label><label>Priority<select name="priority" defaultValue={modal.issue?.priority ?? 'medium'}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label></div>
+      {modal.issue && <p className="muted small">Created {new Date(modal.issue.created_at).toLocaleString()}<br />Updated {new Date(modal.issue.updated_at).toLocaleString()}</p>}
+    </Editor>}
+    {(modal?.kind === 'delete-project' || modal?.kind === 'delete-issue') && <Editor title={modal.kind === 'delete-project' ? 'Delete project?' : 'Delete issue?'} submitLabel="Delete" destructive onClose={() => setModal(null)} onSubmit={remove}>
+      <p className="delete-description">Delete <strong>{modal.kind === 'delete-project' ? modal.project.name : modal.issue.title}</strong>? This cannot be undone.</p>
+      {modal.kind === 'delete-project' && <p className="muted small">The project must have no issues before it can be deleted.</p>}
+    </Editor>}
+  </div>
+}
