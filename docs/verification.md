@@ -2,7 +2,7 @@
 
 ## Milestones 4–5 — October 25, 2026 (Asia/Singapore)
 
-Implemented and verified locally; final hosted checks are pending the milestone push.
+Milestones 4–5 are implemented and verified locally and on GitHub. The repository remains private. Work stops before milestone 6 for the walkthrough.
 
 | Check | Observed result and scope |
 | --- | --- |
@@ -15,6 +15,7 @@ Implemented and verified locally; final hosted checks are pending the milestone 
 | Session persistence | A temporary account/session/workspace was created over HTTP; the API process was stopped and replaced; the original cookie still resolved the same user and Owner membership; logout then invalidated it |
 | Existing data | Local snapshot `issue_tracker_before_m4` taken before migration; legacy workspace/project/issue rows matched the snapshot afterward; temporary verification records were removed |
 | Source hygiene | Passwords, cookie tokens, database files, local snapshots/settings, dependencies, and generated bundles stay outside Git |
+| Hosted fresh-checkout checks | [Run 40110205916](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40110205916) passed on implementation commit `e4defbfa653ba0249c2f65eb97002bf5ece9ce7d`: fresh PostgreSQL service, migrations 001→002, schema comparison, Python dependency check, 72 API tests, clean npm installation, 17 interface tests, and TypeScript/production build |
 
 No raw passwords, cookies, or session identifiers are included in this record. Existing Python/Node/PostgreSQL environment versions below still apply; added password-hashing versions are pinned in requirements.txt. The unchanged upstream Starlette test-client deprecation warning remains; all tests passed.
 

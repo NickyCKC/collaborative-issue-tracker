@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1–3 complete**, with **4–5 implemented and under final verification**. Accounts, expiring sessions, private workspaces, and Owner/Member permissions are implemented. Local verification passed 72 API tests and 17 interface tests. The updated hosted checks are pending. Live browser visual QA remains unverified. See [MILESTONES.md](MILESTONES.md), [verification](docs/verification.md), and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
+**Current stage:** milestones **1–5 complete**. Accounts, expiring sessions, private workspaces, and Owner/Member permissions are implemented. Local and hosted verification passed 72 API tests, 17 interface tests, schema checks, and the production build. Live browser visual QA remains unverified. Work stops here for the walkthrough; milestone 6 has not begun. See [MILESTONES.md](MILESTONES.md), [verification](docs/verification.md), and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
 
 ## What works
 
