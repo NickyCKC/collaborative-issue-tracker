@@ -1,6 +1,6 @@
 # Current checkpoint
 
-Milestones 9-11: 129 local PostgreSQL tests and 34 interface tests pass. See [current delivery](search-concurrency-notifications.md) for search measurements, concurrent/retried requests, separate worker recovery and limitations. Milestone 11 hosted verification is pending. Older checkpoints below remain historical evidence.
+Milestones 9-11: 129 local PostgreSQL tests and 34 interface tests pass. See [current delivery](search-concurrency-notifications.md) for search measurements, concurrent/retried requests, separate worker recovery and limitations. Clean-checkout hosted verification passed in [run 40198511008](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40198511008). Older checkpoints below remain historical evidence.
 
 # Verification record
 

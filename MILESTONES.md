@@ -12,7 +12,7 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
 - [x] **9. Add search, filtering, and pagination** — correct scoped search, stable pages, and representative query measurements.
 - [x] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
-- [ ] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
+- [x] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
 - [ ] **12. Prepare and deploy** — reproducible packaging, hosted environments, automated release checks, secure configuration, HTTPS, and monitoring.
 - [ ] **13. Verify reliability and performance** — documented simulated workload, response/error measurements, backup restoration, and release recovery.
 - [ ] **14. Polish and demonstrate** — responsive/accessibility checks, browser end-to-end checks, fictional demo workspace, architecture guide, and clean-setup walkthrough.
@@ -118,6 +118,6 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Verify actual worker process crash/restart, competing workers, partial rollback, retry exhaustion and access boundaries.
 - [x] Provide inbox/read/open/older-entry controls and Owner delivery filtering/retry controls.
 - [x] Pass 129 local backend tests, 34 interface tests, build, schema/dependency checks and separate-process HTTP delivery.
-- [ ] Confirm final hosted checks and push the completion record.
+- [x] Confirm final hosted checks and push the completion record.
 
-Milestone 11 final hosted verification is pending. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.
+Milestone 11 hosted checks passed; the implementation and completion evidence are pushed to the private repository. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.

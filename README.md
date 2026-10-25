@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1-10 complete**, with milestone 11 implemented and undergoing final hosted verification. Search/filters/pages, versioned edits, retry-safe issue/comment creation and a background in-app notification worker are available locally. Local checks pass 129 backend tests and 34 interface tests. See [milestones 9-11 delivery and walkthrough](docs/search-concurrency-notifications.md) for behavior, commands and limits. Live browser visual QA remains unverified. Stop before milestone 12 and deployment.
+**Current stage:** milestones **1-11 complete**. Search/filters/pages, versioned edits, retry-safe issue/comment creation and a background in-app notification worker are available locally. Local and clean-checkout hosted checks pass 129 backend tests, 34 interface tests, migrations and the production build. See [milestones 9-11 delivery and walkthrough](docs/search-concurrency-notifications.md) for behavior, commands and limits. Live browser visual QA remains unverified. Stop before milestone 12 and deployment.
 
 ## What works
 
