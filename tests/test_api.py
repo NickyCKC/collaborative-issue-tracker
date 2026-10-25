@@ -47,8 +47,8 @@ def test_issue_lifecycle_and_project_isolation(client):
     assert issue['priority'] == 'medium'
     item_path = f"{path}/{issue['id']}"
     assert client.get(item_path).status_code == 200
-    assert client.get(path).json()[0]['id'] == issue['id']
-    assert client.get(f'/api/projects/{second}/issues').json() == []
+    assert client.get(path).json()['items'][0]['id'] == issue['id']
+    assert client.get(f'/api/projects/{second}/issues').json()['items'] == []
     wrong_path = f"/api/projects/{second}/issues/{issue['id']}"
     assert client.get(wrong_path).status_code == 404
     assert client.put(wrong_path, json={'title': 'Overwrite'}).status_code == 404
@@ -59,7 +59,7 @@ def test_issue_lifecycle_and_project_isolation(client):
     assert updated.json()['priority'] == 'high'
     assert client.delete(item_path).status_code == 204
     assert client.get(item_path).status_code == 404
-    assert client.get(path).json() == []
+    assert client.get(path).json()['items'] == []
 
 
 @pytest.mark.parametrize('body', [
@@ -78,7 +78,7 @@ def test_nonempty_project_cannot_be_deleted(client):
     issue = client.post(f'{path}/issues', json={'title': 'Keep this work'}).json()
     assert client.delete(path).status_code == 409
     assert client.get(path).status_code == 200
-    assert len(client.get(f'{path}/issues').json()) == 1
+    assert len(client.get(f'{path}/issues').json()['items']) == 1
     assert client.delete(f"{path}/issues/{issue['id']}").status_code == 204
     assert client.delete(path).status_code == 204
 

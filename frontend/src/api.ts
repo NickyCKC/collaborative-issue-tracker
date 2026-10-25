@@ -38,3 +38,6 @@ export type Invitation = { id: number; username: string; expires_at: string; tok
 export type Comment = { id: number; author_id: number | null; username: string | null; body: string; created_at: string; updated_at: string }
 export type Activity = { id: number; issue_number: number; username: string | null; action: string; details: Record<string, unknown>; created_at: string }
 export type Request = <T>(path: string, options?: RequestInit) => Promise<T>
+
+export type Page<T> = { items: T[]; next_before_id: number | null }
+export type IssuePage = Page<Issue> & { total: number; in_progress: number; done: number; through_id: number }

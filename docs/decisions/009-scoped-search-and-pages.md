@@ -1,0 +1,13 @@
+# 009 - Scoped search and stable pages
+
+Problem: an unbounded issue list grows without limit, and offset pages can skip records when earlier records are inserted/deleted.
+
+Alternatives: numbered offset pages, a search service, or ID cursors over existing PostgreSQL data. Choose literal case-insensitive substring matching over title/description, AND-combined status/priority/assignee filters, and ID-descending pages. Wildcards in submitted text are escaped. The project membership check runs before queries, and all filters retain that project scope. Invalid query fields/values are rejected.
+
+The first page records a maximum issue ID (through_id). Later pages use id < before_id and id <= through_id. New inserts cannot shift that browsing session; Refresh results starts a fresh ceiling. This is not a historical database snapshot: edits/deletions can change matching records and counts. Pages default to 20 and are capped at 100. Filter/project changes reset navigation. Summary counts cover all filtered matches through the ceiling, rather than counting only the page. Both list and board show the same page; the board explicitly states that limit. Comments and history separately load bounded newest-first ID batches.
+
+A (project_id, id) index supports scoped ordered queries. The existing project and primary-key indexes remain usable; PostgreSQL may choose either based on statistics. No search extension, fuzzy ranking or external service is needed at this measured scale. Counts and substring predicates still examine matching project rows; the index is not a claim that substring search is indexed.
+
+Evidence: 106 PostgreSQL tests and 26 interface tests pass, including combined/literal queries, invalid filters, insert/delete cursor stability, bounded comments/history, filter reset and shared board results. TypeScript/build and real HTTP checks pass. scripts/measure_search.py measures the actual query function and EXPLAIN ANALYZE plans against 15,000 fictional rows (three projects with 5,000 rows each, inserted in project groups), then rolls back the fixture. Thirty warm local runs per case measured p95 2.196 ms first page, 2.084 ms combined filters, 4.534 ms literal substring, and 1.668 ms continuation. See docs/search-measurements.json for timing conditions and plan summaries. These exclude HTTP and are not production-load results.
+
+Limits: mutable records may leave or enter the filters between requests; counts are current, not an immutable snapshot. Project/member directory lists remain unpaginated. At larger measured scale, revisit substring/count costs before adding a search engine or additional indexes.

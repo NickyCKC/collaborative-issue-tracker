@@ -141,3 +141,22 @@ class IssueRead(IssueInput):
     @field_serializer('created_at', 'updated_at')
     def utc_timestamp(self, value: datetime) -> str:
         return value.astimezone(timezone.utc).isoformat()
+
+
+class IssuePage(BaseModel):
+    items: list[IssueRead]
+    total: int
+    in_progress: int
+    done: int
+    through_id: int
+    next_before_id: int | None
+
+
+class CommentPage(BaseModel):
+    items: list[CommentRead]
+    next_before_id: int | None
+
+
+class ActivityPage(BaseModel):
+    items: list[ActivityRead]
+    next_before_id: int | None

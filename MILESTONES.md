@@ -10,7 +10,7 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **6. Add invitations and membership management** — expiring single-use invitations, member removal, and protection of the last owner.
 - [x] **7. Complete issue management** — assignment, list/board views, status/priority changes, consistent views, and rejection of invalid assignees.
 - [x] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
-- [ ] **9. Add search, filtering, and pagination** — correct scoped search, stable pages, and representative query measurements.
+- [x] **9. Add search, filtering, and pagination** — correct scoped search, stable pages, and representative query measurements.
 - [ ] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
 - [ ] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
 - [ ] **12. Prepare and deploy** — reproducible packaging, hosted environments, automated release checks, secure configuration, HTTPS, and monitoring.
@@ -89,4 +89,13 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Preserve existing data; record checks and limits in [collaboration delivery](docs/collaboration.md).
 - [x] Push the implementation to the private repository and pass clean-checkout hosted checks.
 
-Stop here for the walkthrough. No feature in milestones 9–14 is complete merely because a placeholder or plan exists. Live browser visual QA is still unverified; current UI evidence is interaction tests in jsdom and actual HTTP checks.
+### 9 - search, filtering and pagination
+
+- [x] Literal title/description search with combined status, priority and assignee filters.
+- [x] Preserve project scope, reject invalid queries and bound page sizes.
+- [x] Use ID cursors and an insert ceiling; verify no skips/repeats after inserts/deletes.
+- [x] Reset navigation on filter/project changes; show current-page board limits and filtered counts.
+- [x] Bound comment and activity loading with explicit older-entry controls.
+- [x] Record repeatable fictional query measurements and actual plans in docs/search-measurements.json.
+
+Milestones 10-11 are authorized and in progress. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.

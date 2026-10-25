@@ -24,6 +24,7 @@ beforeEach(() => {
   workspaces = [{ id: 1, name: 'Test workspace', role: 'owner' }]
   vi.stubGlobal('fetch', vi.fn(async (url: string, options?: RequestInit) => {
     const method = options?.method ?? 'GET'
+    const params = new URLSearchParams(url.split('?')[1]); url = url.split('?')[0]
     if (url === '/api/auth/me') return signedIn ? Response.json(auth) : Response.json({ detail: 'Sign in to continue.' }, { status: 401 })
     if (url === '/api/auth/login' && failLogin) return Response.json({ detail: 'Incorrect username or password.' }, { status: 401 })
     if (url === '/api/auth/login' || url === '/api/auth/register') { signedIn = true; return Response.json(auth, { status: url.endsWith('register') ? 201 : 200 }) }
@@ -41,7 +42,7 @@ beforeEach(() => {
     }
     if (url.endsWith('/members')) return Response.json([{ user_id: 1, username: 'test_owner', role: workspaces[0]?.role ?? 'owner' }])
     if (url === '/api/workspaces/2/projects') return Response.json([{ ...project, id: 2, workspace_id: 2, name: 'API work' }])
-    if (url === '/api/projects/2/issues') return Response.json([])
+    if (url === '/api/projects/2/issues') return Response.json({ items: [], total: 0, done: 0, in_progress: 0, through_id: 0, next_before_id: null })
     if (url === '/api/projects/1/issues' && expireIssueRequest) return Response.json({ detail: 'Sign in to continue.' }, { status: 401 })
     if (url === '/api/workspaces/1/projects' && method === 'POST') {
       const saved = { ...project, ...JSON.parse(String(options?.body)) }
@@ -58,7 +59,8 @@ beforeEach(() => {
       projects = []
       return new Response(null, { status: 204 })
     }
-    if (url.endsWith('/activity') || url.endsWith('/comments') || url.endsWith('/invitations')) return Response.json([])
+    if (url.endsWith('/invitations')) return Response.json([])
+    if (url.endsWith('/activity') || url.endsWith('/comments')) return Response.json({ items: [], next_before_id: null })
     if (method === 'PUT') {
       issues = [{ ...issue, ...JSON.parse(String(options?.body)) }]
       return Response.json(issues[0])
@@ -69,7 +71,11 @@ beforeEach(() => {
       return Response.json(saved, { status: 201 })
     }
     if (method === 'DELETE') { issues = []; return new Response(null, { status: 204 }) }
-    return Response.json(issues)
+    let matching = issues.filter(issue => (!params.get('q') || issue.title.toLowerCase().includes(params.get('q')!.toLowerCase())) && (!params.get('status') || issue.status === params.get('status')) && (!params.get('priority') || issue.priority === params.get('priority')))
+    const through = Number(params.get('through_id') ?? Math.max(0, ...matching.map(issue => issue.id)))
+    matching = matching.filter(issue => issue.id <= through).sort((a, b) => b.id - a.id)
+    const rows = matching.filter(issue => !params.get('before_id') || issue.id < Number(params.get('before_id'))).slice(0, 20)
+    return Response.json({ items: rows, total: matching.length, done: matching.filter(issue => issue.status === 'done').length, in_progress: matching.filter(issue => issue.status === 'in_progress').length, through_id: through, next_before_id: matching.some(issue => issue.id < (rows.at(-1)?.id ?? 0)) ? rows.at(-1)?.id : null })
   }))
 })
 
@@ -278,7 +284,7 @@ test('assigns an issue and keeps the assignment when moving it on the board', as
   await waitFor(() => expect(issues[0]).toMatchObject({ assignee_id: 1, status: 'done', priority: 'high', title: 'Fix checkout', description: 'Steps' }))
   expect(await within(screen.getByRole('region', { name: 'Done column' })).findByRole('button', { name: 'Open issue Fix checkout' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'List view' }))
-  expect(await screen.findByText('Done')).toBeVisible()
+  expect(await within(screen.getByRole('button', { name: 'Open issue Fix checkout' })).findByText('Done')).toBeVisible()
 })
 
 test('joins a workspace from an account without existing workspaces', async () => {
@@ -311,4 +317,24 @@ test('failed board move keeps the issue in its original column', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to move issue.')
   expect(within(screen.getByRole('region', { name: 'To do column' })).getByRole('button', { name: 'Open issue Fix checkout' })).toBeVisible()
   expect(issues[0].status).toBe('todo')
+})
+
+
+test('search and status filters reset cursor pages and board uses filtered results', async () => {
+  issues = Array.from({ length: 24 }, (_, index) => ({ ...issue, id: index + 1, title: index < 2 ? `Checkout ${index}` : `Task ${index}`, status: index % 2 ? 'done' : 'todo' }))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Next page' }))
+  expect(await screen.findByText('Page 2')).toBeVisible()
+  await user.type(screen.getByLabelText('Search issues'), 'checkout')
+  await user.click(screen.getByRole('button', { name: 'Search' }))
+  expect(await screen.findByText('Page 1')).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'Open issue Checkout 0' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Open issue Task 23' })).not.toBeInTheDocument()
+  await user.selectOptions(screen.getByLabelText('Filter status'), 'done')
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open issue Checkout 0' })).not.toBeInTheDocument())
+  await user.click(screen.getByRole('button', { name: 'Board view' }))
+  expect(await within(screen.getByRole('region', { name: 'Done column' })).findByRole('button', { name: 'Open issue Checkout 1' })).toBeVisible()
+  expect(screen.getByText(/Board shows this page/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
 })

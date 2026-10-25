@@ -1,0 +1,151 @@
+{
+  "fixture_rows": 15000,
+  "projects": 3,
+  "rows_per_project": 5000,
+  "runs_per_case": 30,
+  "conditions": "Local Windows loopback PostgreSQL; one client; warm cache; Python query function including counts and row materialization, excluding HTTP; fictional fixture rolled back.",
+  "cases": {
+    "first_page": {
+      "matching": 5000,
+      "returned": 20,
+      "median_ms": 1.812,
+      "p95_ms": 2.196,
+      "sql_plans": [
+        {
+          "planning_ms": 0.043,
+          "execution_ms": 0.013,
+          "root": "Result",
+          "indexes": [
+            "ix_issues_project_id_id"
+          ],
+          "shared_hit_blocks": 3,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.032,
+          "execution_ms": 0.71,
+          "root": "Aggregate",
+          "indexes": [
+            "ix_issues_project_id"
+          ],
+          "shared_hit_blocks": 86,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.035,
+          "execution_ms": 0.014,
+          "root": "Limit",
+          "indexes": [
+            "issues_pkey"
+          ],
+          "shared_hit_blocks": 3,
+          "shared_read_blocks": 0
+        }
+      ]
+    },
+    "combined_filters": {
+      "matching": 286,
+      "returned": 20,
+      "median_ms": 1.648,
+      "p95_ms": 2.084,
+      "sql_plans": [
+        {
+          "planning_ms": 0.06,
+          "execution_ms": 0.019,
+          "root": "Result",
+          "indexes": [
+            "ix_issues_project_id_id"
+          ],
+          "shared_hit_blocks": 3,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.048,
+          "execution_ms": 0.528,
+          "root": "Aggregate",
+          "indexes": [
+            "ix_issues_project_id"
+          ],
+          "shared_hit_blocks": 86,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.051,
+          "execution_ms": 0.055,
+          "root": "Limit",
+          "indexes": [
+            "issues_pkey"
+          ],
+          "shared_hit_blocks": 10,
+          "shared_read_blocks": 0
+        }
+      ]
+    },
+    "literal_substring": {
+      "matching": 52,
+      "returned": 20,
+      "median_ms": 3.947,
+      "p95_ms": 4.534,
+      "sql_plans": [
+        {
+          "planning_ms": 0.056,
+          "execution_ms": 0.014,
+          "root": "Result",
+          "indexes": [
+            "ix_issues_project_id_id"
+          ],
+          "shared_hit_blocks": 3,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.047,
+          "execution_ms": 1.328,
+          "root": "Aggregate",
+          "indexes": [
+            "ix_issues_project_id"
+          ],
+          "shared_hit_blocks": 86,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.064,
+          "execution_ms": 1.318,
+          "root": "Limit",
+          "indexes": [
+            "ix_issues_project_id"
+          ],
+          "shared_hit_blocks": 86,
+          "shared_read_blocks": 0
+        }
+      ]
+    },
+    "continuation": {
+      "matching": 5000,
+      "returned": 20,
+      "median_ms": 1.436,
+      "p95_ms": 1.668,
+      "sql_plans": [
+        {
+          "planning_ms": 0.03,
+          "execution_ms": 0.711,
+          "root": "Aggregate",
+          "indexes": [
+            "ix_issues_project_id"
+          ],
+          "shared_hit_blocks": 86,
+          "shared_read_blocks": 0
+        },
+        {
+          "planning_ms": 0.038,
+          "execution_ms": 0.014,
+          "root": "Limit",
+          "indexes": [
+            "issues_pkey"
+          ],
+          "shared_hit_blocks": 3,
+          "shared_read_blocks": 0
+        }
+      ]
+    }
+  }
+}

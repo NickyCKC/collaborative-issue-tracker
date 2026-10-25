@@ -13,10 +13,14 @@ def record_activity(session: Session, issue: Issue, actor_id: int, action: str, 
                          action=action, details=details))
 
 
-def read_activity(session: Session, *, project_id: int, issue_id: int | None = None):
+def read_activity(session: Session, *, project_id: int, issue_id: int | None = None, limit=50, before_id=None):
     query = select(Activity, User.username).outerjoin(User, User.id == Activity.actor_id).where(Activity.project_id == project_id)
     if issue_id is not None:
         query = query.where(Activity.issue_id == issue_id)
-    return [dict(id=item.id, issue_number=item.issue_number, actor_id=item.actor_id, username=username,
+    if before_id is not None:
+        query = query.where(Activity.id < before_id)
+    rows = session.execute(query.order_by(Activity.id.desc()).limit(limit + 1)).all()
+    items = [dict(id=item.id, issue_number=item.issue_number, actor_id=item.actor_id, username=username,
                  action=item.action, details=item.details, created_at=item.created_at)
-            for item, username in session.execute(query.order_by(Activity.id.desc()))]
+             for item, username in rows[:limit]]
+    return dict(items=items, next_before_id=rows[limit-1][0].id if len(rows) > limit else None)

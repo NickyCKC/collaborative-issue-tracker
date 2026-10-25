@@ -6,7 +6,8 @@ from backend.access import Identifier, find_issue, find_project
 from backend.activity import read_activity, record_activity
 from backend.auth import Authenticated, Database
 from backend.models import Comment, User
-from backend.schemas import ActivityRead, CommentInput, CommentRead
+from backend.schemas import ActivityPage, CommentInput, CommentRead, CommentPage
+from backend.search import Before, PageSize, cursor_page
 
 router = APIRouter(prefix='/api/projects/{project_id}', tags=['Discussion'])
 
@@ -17,23 +18,23 @@ def comment_response(session, item):
                 body=item.body, created_at=item.created_at, updated_at=item.updated_at)
 
 
-@router.get('/activity', response_model=list[ActivityRead])
-def project_activity(project_id: Identifier, auth: Authenticated, session: Database):
+@router.get('/activity', response_model=ActivityPage)
+def project_activity(project_id: Identifier, auth: Authenticated, session: Database, limit: PageSize = 50, before_id: Before = None):
     find_project(session, project_id, auth.user_id)
-    return read_activity(session, project_id=project_id)
+    return read_activity(session, project_id=project_id, limit=limit, before_id=before_id)
 
 
-@router.get('/issues/{issue_id}/activity', response_model=list[ActivityRead])
-def issue_activity(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database):
+@router.get('/issues/{issue_id}/activity', response_model=ActivityPage)
+def issue_activity(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database, limit: PageSize = 50, before_id: Before = None):
     find_issue(session, project_id, issue_id, auth.user_id)
-    return read_activity(session, project_id=project_id, issue_id=issue_id)
+    return read_activity(session, project_id=project_id, issue_id=issue_id, limit=limit, before_id=before_id)
 
 
-@router.get('/issues/{issue_id}/comments', response_model=list[CommentRead])
-def comments(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database):
+@router.get('/issues/{issue_id}/comments', response_model=CommentPage)
+def comments(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database, limit: PageSize = 50, before_id: Before = None):
     find_issue(session, project_id, issue_id, auth.user_id)
-    items = session.scalars(select(Comment).where(Comment.issue_id == issue_id).order_by(Comment.id)).all()
-    return [comment_response(session, item) for item in items]
+    items, cursor = cursor_page(session, select(Comment).where(Comment.issue_id == issue_id), Comment, limit, before_id)
+    return dict(items=[comment_response(session, item) for item in items], next_before_id=cursor)
 
 
 @router.post('/issues/{issue_id}/comments', response_model=CommentRead, status_code=201)

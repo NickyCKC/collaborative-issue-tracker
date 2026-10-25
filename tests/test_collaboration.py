@@ -81,8 +81,8 @@ def test_assignment_removal_and_scoped_permissions(client, team):
     comment = member.post(path + '/comments', json={'body': 'Keep my contribution'}).json()
     assert client.delete(f'{base}/members/{uid}').status_code == 204
     assert client.get(path).json()['assignee_id'] is None
-    assert client.get(path + '/comments').json()[0]['id'] == comment['id']
-    assert any(event['action'] == 'assignee_removed' for event in client.get(path + '/activity').json())
+    assert client.get(path + '/comments').json()['items'][0]['id'] == comment['id']
+    assert any(event['action'] == 'assignee_removed' for event in client.get(path + '/activity').json()['items'])
     assert client.put(path, json={'title': 'Bad assignment', 'assignee_id': uid}).status_code == 422
     for suffix in ['', '/comments', '/activity']:
         assert member.get(path + suffix).status_code == 404
@@ -109,17 +109,17 @@ def test_comments_author_permissions_and_activity_lifecycle(client, team):
     assert client.delete(cp).status_code == 403
     assert member.put(cp, json={'body': 'Edited note'}).status_code == 200
     assert member.delete(cp).status_code == 204
-    assert client.get(path + '/comments').json() == []
+    assert client.get(path + '/comments').json()['items'] == []
     assert member.put(cp, json={'body': 'Gone'}).status_code == 404
     assert client.put(path, json={'title': 'Changed', 'priority': 'low'}).status_code == 200
-    count = len(client.get(path + '/activity').json())
+    count = len(client.get(path + '/activity').json()['items'])
     assert client.put(path, json={'title': 'Changed', 'priority': 'low'}).status_code == 200
-    assert len(client.get(path + '/activity').json()) == count
-    events = client.get(path + '/activity').json()
+    assert len(client.get(path + '/activity').json()['items']) == count
+    events = client.get(path + '/activity').json()['items']
     assert events[0]['details']['title'] == {'before': 'Discussion', 'after': 'Changed'}
     assert {e['action'] for e in events} == {'issue_created', 'issue_updated', 'comment_created', 'comment_updated', 'comment_deleted'}
     assert client.delete(path).status_code == 204
-    events = client.get(project + '/activity').json()
+    events = client.get(project + '/activity').json()['items']
     assert events[0]['action'] == 'issue_deleted'
     assert events[0]['issue_number'] == issue['id']
     assert client.get(path + '/activity').status_code == 404
@@ -156,7 +156,7 @@ def test_history_failure_rolls_back_issue_and_comment(client, team, db, monkeypa
     _, _, _, project = team
     issue = client.post(project + '/issues', json={'title': 'Original'}).json()
     path = f"{project}/issues/{issue['id']}"
-    count = len(client.get(path + '/activity').json())
+    count = len(client.get(path + '/activity').json()['items'])
     def fail(*args, **kwargs):
         args[0].flush()
         raise RuntimeError('Injected history failure')
@@ -164,11 +164,11 @@ def test_history_failure_rolls_back_issue_and_comment(client, team, db, monkeypa
     with pytest.raises(RuntimeError, match='Injected'):
         client.put(path, json={'title': 'Must roll back'})
     assert client.get(path).json()['title'] == 'Original'
-    assert len(client.get(path + '/activity').json()) == count
+    assert len(client.get(path + '/activity').json()['items']) == count
     monkeypatch.setattr('backend.discussion.record_activity', fail)
     with pytest.raises(RuntimeError, match='Injected'):
         client.post(path + '/comments', json={'body': 'Must roll back'})
-    assert client.get(path + '/comments').json() == []
+    assert client.get(path + '/comments').json()['items'] == []
 
 
 def test_nonmember_assignee_rejected_and_foreign_invitation_cannot_be_revoked(client):

@@ -1,7 +1,7 @@
 """Accounts, expiring sessions, workspace membership, projects, and issues."""
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, JSON, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, String, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -63,6 +63,7 @@ class Project(Base):
 class Issue(Base):
     __tablename__ = 'issues'
     __table_args__ = (
+        Index('ix_issues_project_id_id', 'project_id', 'id'),
         CheckConstraint('length(trim(title)) > 0', name='issue_title_not_blank'),
         CheckConstraint("status IN ('todo', 'in_progress', 'done')", name='issue_status'),
         CheckConstraint("priority IN ('low', 'medium', 'high')", name='issue_priority'),

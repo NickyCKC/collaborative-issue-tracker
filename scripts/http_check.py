@@ -54,7 +54,7 @@ try:
         assert owner.put(comment_path, json={'body': 'Forbidden'}).status_code == 403
         assert member.put(comment_path, json={'body': 'Revised HTTP discussion'}).status_code == 200
         assert member.delete(comment_path).status_code == 204
-        assert any(event['action'] == 'comment_deleted' for event in owner.get(issue_path + '/activity').json())
+        assert any(event['action'] == 'comment_deleted' for event in owner.get(issue_path + '/activity').json()['items'])
         assert member.get(workspace_path).json()['role'] == 'member'
         assert member.post(workspace_path + '/projects', json={'name': 'Forbidden'}).status_code == 403
         assert member.put(issue_path, json={'title': 'Verified', 'status': 'done', 'priority': 'high', 'assignee_id': member_id}).status_code == 200
@@ -69,7 +69,7 @@ try:
         assert member.post('/api/auth/logout').status_code == 204
         assert member.get('/api/auth/me').status_code == 401
         assert owner.delete(issue_path).status_code == 204
-        assert owner.get(project_path + '/activity').json()[0]['action'] == 'issue_deleted'
+        assert owner.get(project_path + '/activity').json()['items'][0]['action'] == 'issue_deleted'
         assert owner.delete(project_path).status_code == 204
         print('PASS: real HTTP registration, sessions, workspace isolation, invitations, assignment, board-equivalent updates, comments/history, removal, last-owner protection, CRUD, and logout.')
 finally:

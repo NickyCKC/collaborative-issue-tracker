@@ -49,11 +49,11 @@ test('member directory offers no membership controls', () => {
 test('comments support author edits, confirmed deletion, history and literal text', async () => {
   let comments: Comment[] = [{ id: 1, author_id: 2, username: 'other', body: 'Other note', created_at: '2026-01-01', updated_at: '2026-01-01' }]
   const request = vi.fn(async (path: string, options?: RequestInit) => {
-    if (path.endsWith('/activity')) return [{ id: 1, issue_number: 7, username: 'owner', action: 'issue_created', details: { title: 'Work' }, created_at: '2026-01-01' }]
+    if (path.endsWith('/activity')) return { items: [{ id: 1, issue_number: 7, username: 'owner', action: 'issue_created', details: { title: 'Work' }, created_at: '2026-01-01' }], next_before_id: null }
     if (options?.method === 'POST') comments.push({ id: 2, author_id: 1, username: 'owner', body: JSON.parse(String(options.body)).body, created_at: '2026-01-01', updated_at: '2026-01-01' })
     if (options?.method === 'PUT') comments[1].body = JSON.parse(String(options.body)).body
     if (options?.method === 'DELETE') comments = comments.filter(comment => comment.id !== 2)
-    return comments.map(comment => ({ ...comment }))
+    return { items: comments.map(comment => ({ ...comment })), next_before_id: null }
   }) as Request
   const user = userEvent.setup()
   render(<Discussion projectId={1} issueId={7} userId={1} request={request} />)
@@ -77,7 +77,7 @@ test('comments support author edits, confirmed deletion, history and literal tex
 test('failed comment submission retains entered text for retry', async () => {
   const request = vi.fn(async (_path: string, options?: RequestInit) => {
     if (options?.method === 'POST') throw new Error('Connection interrupted.')
-    return []
+    return { items: [], next_before_id: null }
   }) as Request
   const user = userEvent.setup()
   render(<Discussion projectId={1} issueId={7} userId={1} request={request} />)

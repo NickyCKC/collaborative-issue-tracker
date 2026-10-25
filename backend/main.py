@@ -13,7 +13,8 @@ from backend.teams import router as team_router
 from backend.discussion import router as discussion_router
 from backend.auth import Authenticated, Database, router as auth_router
 from backend.models import Issue, Membership, Project, User, Workspace
-from backend.schemas import IssueInput, IssueRead, MemberRead, ProjectInput, ProjectRead, WorkspaceInput, WorkspaceRead
+from backend.schemas import IssueInput, IssueRead, IssuePage, MemberRead, ProjectInput, ProjectRead, WorkspaceInput, WorkspaceRead
+from backend.search import Search, issue_page
 
 app = FastAPI(title='Issue Tracker', version='0.3.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
@@ -132,10 +133,10 @@ def delete_project(project_id: Identifier, auth: Authenticated, session: Databas
     return Response(status_code=204)
 
 
-@app.get('/api/projects/{project_id}/issues', response_model=list[IssueRead])
-def issues(project_id: Identifier, auth: Authenticated, session: Database):
+@app.get('/api/projects/{project_id}/issues', response_model=IssuePage)
+def issues(project_id: Identifier, query: Search, auth: Authenticated, session: Database):
     find_project(session, project_id, auth.user_id)
-    return session.scalars(select(Issue).where(Issue.project_id == project_id).order_by(Issue.id.desc())).all()
+    return issue_page(session, project_id, query)
 
 
 @app.post('/api/projects/{project_id}/issues', response_model=IssueRead, status_code=201)
