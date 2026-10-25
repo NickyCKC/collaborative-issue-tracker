@@ -5,7 +5,7 @@ export type Member = { user_id: number; username: string; role: 'owner' | 'membe
 export type Issue = {
   id: number; project_id: number; title: string; description: string
   status: 'todo' | 'in_progress' | 'done'; priority: 'low' | 'medium' | 'high'
-  created_at: string; updated_at: string
+  assignee_id: number | null; created_at: string; updated_at: string
 }
 
 let csrfToken: string | null = null
@@ -33,3 +33,8 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   }
   return response.status === 204 ? undefined as T : response.json()
 }
+
+export type Invitation = { id: number; username: string; expires_at: string; token?: string }
+export type Comment = { id: number; author_id: number | null; username: string | null; body: string; created_at: string; updated_at: string }
+export type Activity = { id: number; issue_number: number; username: string | null; action: string; details: Record<string, unknown>; created_at: string }
+export type Request = <T>(path: string, options?: RequestInit) => Promise<T>

@@ -4,7 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 
 const project = { id: 1, workspace_id: 1, name: 'Website launch', description: 'Launch checklist', created_at: '2026-10-24T00:00:00Z' }
-const issue = { id: 7, project_id: 1, title: 'Fix checkout', description: 'Steps', status: 'todo', priority: 'high', created_at: '2026-10-24T00:00:00Z', updated_at: '2026-10-24T00:00:00Z' }
+const issue = { id: 7, project_id: 1, title: 'Fix checkout', description: 'Steps', status: 'todo', priority: 'high', assignee_id: null as number | null, created_at: '2026-10-24T00:00:00Z', updated_at: '2026-10-24T00:00:00Z' }
 let projects: typeof project[]
 let issues: typeof issue[]
 let failSave: boolean
@@ -58,6 +58,7 @@ beforeEach(() => {
       projects = []
       return new Response(null, { status: 204 })
     }
+    if (url.endsWith('/activity') || url.endsWith('/comments') || url.endsWith('/invitations')) return Response.json([])
     if (method === 'PUT') {
       issues = [{ ...issue, ...JSON.parse(String(options?.body)) }]
       return Response.json(issues[0])
@@ -261,4 +262,53 @@ test('incorrect credentials keep the sign-in form visible', async () => {
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect username or password.')
   expect(screen.getByLabelText('Username')).toHaveValue('test_owner')
+})
+
+
+test('assigns an issue and keeps the assignment when moving it on the board', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Open issue Fix checkout' }))
+  await user.selectOptions(screen.getByLabelText('Assignee'), '1')
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  expect(issues[0].assignee_id).toBe(1)
+  await user.click(screen.getByRole('button', { name: 'Board view' }))
+  await user.selectOptions(await screen.findByLabelText('Move Fix checkout'), 'done')
+  await waitFor(() => expect(issues[0]).toMatchObject({ assignee_id: 1, status: 'done', priority: 'high', title: 'Fix checkout', description: 'Steps' }))
+  expect(await within(screen.getByRole('region', { name: 'Done column' })).findByRole('button', { name: 'Open issue Fix checkout' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'List view' }))
+  expect(await screen.findByText('Done')).toBeVisible()
+})
+
+test('joins a workspace from an account without existing workspaces', async () => {
+  workspaces = []
+  const original = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, options) => {
+    if (String(input) === '/api/invitations/accept') {
+      workspaces = [{ id: 2, name: 'Invited team', role: 'member' }]
+      return Response.json(workspaces[0])
+    }
+    return original(input, options)
+  })
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Join workspace' }))
+  await user.type(screen.getByLabelText('Invitation code'), 'a'.repeat(43))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Join workspace' }))
+  expect(await screen.findByRole('heading', { name: 'API work' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Edit project' })).not.toBeInTheDocument()
+})
+
+
+test('failed board move keeps the issue in its original column', async () => {
+  const original = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, options) => options?.method === 'PUT' ? Response.json({ detail: 'Unable to move issue.' }, { status: 503 }) : original(input, options))
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Board view' }))
+  await user.selectOptions(await screen.findByLabelText('Move Fix checkout'), 'done')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to move issue.')
+  expect(within(screen.getByRole('region', { name: 'To do column' })).getByRole('button', { name: 'Open issue Fix checkout' })).toBeVisible()
+  expect(issues[0].status).toBe('todo')
 })

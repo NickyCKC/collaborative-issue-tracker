@@ -156,3 +156,19 @@ input:focus, textarea:focus, select:focus { outline: 2px solid #98b48e; outline-
   .account-controls { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; }
   .auth-card { padding: 24px; }
 }
+
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.board-column { background: #f0f2ee; border-radius: 12px; padding: 14px; min-width: 0; }
+.board-column h3 { margin-top: 0; }
+.board-card { background: white; border: 1px solid #dde3d9; border-radius: 8px; padding: 10px; margin-bottom: 12px; }
+.board-card .issue-main { padding: 4px; width: 100%; text-align: left; }
+.board-card label { margin-top: 12px; }
+.discussion { padding: 24px; border-top: 1px solid #dde3d9; }
+.comment-list, .activity-list { padding-left: 20px; }
+.comment-list li, .activity-list li { margin-bottom: 20px; overflow-wrap: anywhere; }
+.comment-list p { white-space: pre-wrap; }
+.discussion time, .activity-list time { display: block; font-size: 12px; color: #657063; }
+.activity-list pre { white-space: pre-wrap; font-size: 12px; overflow-wrap: anywhere; }
+.member-list li { flex-wrap: wrap; }
+.assignee { font-size: 12px; color: #657063; }
+@media (max-width: 850px) { .board { grid-template-columns: 1fr; } }

@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer, field_validator
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
@@ -50,6 +50,61 @@ class IssueInput(RequestBody):
     description: Description = ''
     status: Literal['todo', 'in_progress', 'done'] = 'todo'
     priority: Literal['low', 'medium', 'high'] = 'medium'
+    assignee_id: Annotated[int, Field(strict=True, gt=0, le=2147483647)] | None = None
+
+
+class InvitationInput(RequestBody):
+    username: Annotated[str, StringConstraints(pattern=r'^[a-z0-9_]{3,32}$')]
+
+    @field_validator('username', mode='before')
+    @classmethod
+    def normalize_username(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class AcceptInvitation(RequestBody):
+    token: Annotated[str, StringConstraints(strip_whitespace=True, min_length=43, max_length=43)]
+
+
+class InvitationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    workspace_id: int
+    username: str
+    expires_at: datetime
+    accepted_at: datetime | None
+    revoked_at: datetime | None
+
+
+class InvitationCreated(InvitationRead):
+    token: str
+
+
+class RoleInput(RequestBody):
+    role: Literal['owner', 'member']
+
+
+class CommentInput(RequestBody):
+    body: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
+
+
+class CommentRead(BaseModel):
+    id: int
+    author_id: int | None
+    username: str | None
+    body: str
+    created_at: datetime
+    updated_at: datetime
+
+
+class ActivityRead(BaseModel):
+    id: int
+    issue_number: int
+    actor_id: int | None
+    username: str | None
+    action: str
+    details: dict
+    created_at: datetime
 
 
 class WorkspaceRead(BaseModel):

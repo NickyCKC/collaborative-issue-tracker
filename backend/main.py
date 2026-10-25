@@ -1,23 +1,25 @@
-﻿"""Workspace-scoped API. Membership is checked before project/issue access."""
+"""Workspace-scoped API. Membership is checked before project/issue access."""
 import os
-from typing import Annotated
-
-from fastapi import FastAPI, HTTPException, Path, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
-from sqlalchemy.orm import Session
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from backend.access import Identifier, find_membership, find_project, find_issue
+from backend.activity import record_activity
+from backend.teams import router as team_router
+from backend.discussion import router as discussion_router
 from backend.auth import Authenticated, Database, router as auth_router
 from backend.models import Issue, Membership, Project, User, Workspace
 from backend.schemas import IssueInput, IssueRead, MemberRead, ProjectInput, ProjectRead, WorkspaceInput, WorkspaceRead
 
-app = FastAPI(title='Issue Tracker', version='0.2.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
+app = FastAPI(title='Issue Tracker', version='0.3.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 app.include_router(auth_router)
-Identifier = Annotated[int, Path(gt=0, le=2147483647)]
+app.include_router(team_router)
+app.include_router(discussion_router)
 ALLOWED_ORIGINS = set(os.getenv('APP_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000').split(','))
 
 
@@ -39,32 +41,6 @@ async def protect_requests(request: Request, call_next):
         response.headers['Cache-Control'] = 'no-store'
         response.headers['X-Content-Type-Options'] = 'nosniff'
     return response
-
-
-def find_membership(session: Session, workspace_id: int, user_id: int, owner: bool = False) -> Membership:
-    membership = session.get(Membership, (workspace_id, user_id))
-    if membership is None:
-        raise HTTPException(404, 'Workspace not found.')
-    if owner and membership.role != 'owner':
-        raise HTTPException(403, 'Only workspace owners can perform this action.')
-    return membership
-
-
-def find_project(session: Session, project_id: int, user_id: int, owner: bool = False) -> Project:
-    project = session.scalar(select(Project).join(Membership, Membership.workspace_id == Project.workspace_id)
-                             .where(Project.id == project_id, Membership.user_id == user_id))
-    if project is None:
-        raise HTTPException(404, 'Project not found.')
-    find_membership(session, project.workspace_id, user_id, owner)
-    return project
-
-
-def find_issue(session: Session, project_id: int, issue_id: int, user_id: int) -> Issue:
-    find_project(session, project_id, user_id)
-    issue = session.get(Issue, issue_id)
-    if issue is None or issue.project_id != project_id:
-        raise HTTPException(404, 'Issue not found in this project.')
-    return issue
 
 
 @app.get('/api/health')
@@ -101,7 +77,7 @@ def workspace(workspace_id: Identifier, auth: Authenticated, session: Database):
 
 @app.put('/api/workspaces/{workspace_id}', response_model=WorkspaceRead)
 def update_workspace(workspace_id: Identifier, body: WorkspaceInput, auth: Authenticated, session: Database):
-    find_membership(session, workspace_id, auth.user_id, owner=True)
+    find_membership(session, workspace_id, auth.user_id, owner=True, lock=True)
     item = session.get(Workspace, workspace_id)
     item.name = body.name
     session.commit()
@@ -123,7 +99,7 @@ def projects(workspace_id: Identifier, auth: Authenticated, session: Database):
 
 @app.post('/api/workspaces/{workspace_id}/projects', response_model=ProjectRead, status_code=201)
 def create_project(workspace_id: Identifier, body: ProjectInput, auth: Authenticated, session: Database):
-    find_membership(session, workspace_id, auth.user_id, owner=True)
+    find_membership(session, workspace_id, auth.user_id, owner=True, lock=True)
     project = Project(workspace_id=workspace_id, **body.model_dump())
     session.add(project)
     session.commit()
@@ -164,9 +140,11 @@ def issues(project_id: Identifier, auth: Authenticated, session: Database):
 
 @app.post('/api/projects/{project_id}/issues', response_model=IssueRead, status_code=201)
 def create_issue(project_id: Identifier, body: IssueInput, auth: Authenticated, session: Database):
-    find_project(session, project_id, auth.user_id)
+    project = find_project(session, project_id, auth.user_id, lock=True)
+    validate_assignee(session, project.workspace_id, body.assignee_id)
     issue = Issue(project_id=project_id, **body.model_dump())
     session.add(issue)
+    record_activity(session, issue, auth.user_id, 'issue_created', {'title': issue.title})
     session.commit()
     session.refresh(issue)
     return issue
@@ -179,9 +157,17 @@ def issue(project_id: Identifier, issue_id: Identifier, auth: Authenticated, ses
 
 @app.put('/api/projects/{project_id}/issues/{issue_id}', response_model=IssueRead)
 def update_issue(project_id: Identifier, issue_id: Identifier, body: IssueInput, auth: Authenticated, session: Database):
-    issue = find_issue(session, project_id, issue_id, auth.user_id)
+    issue = find_issue(session, project_id, issue_id, auth.user_id, lock=True)
+    project = session.get(Project, project_id)
+    validate_assignee(session, project.workspace_id, body.assignee_id)
+    changes = {}
     for field, value in body.model_dump().items():
-        setattr(issue, field, value)
+        previous = getattr(issue, field)
+        if previous != value:
+            changes[field] = {'before': previous, 'after': value}
+            setattr(issue, field, value)
+    if changes:
+        record_activity(session, issue, auth.user_id, 'issue_updated', changes)
     session.commit()
     session.refresh(issue)
     return issue
@@ -189,6 +175,13 @@ def update_issue(project_id: Identifier, issue_id: Identifier, body: IssueInput,
 
 @app.delete('/api/projects/{project_id}/issues/{issue_id}', status_code=204)
 def delete_issue(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database):
-    session.delete(find_issue(session, project_id, issue_id, auth.user_id))
+    issue = find_issue(session, project_id, issue_id, auth.user_id, lock=True)
+    record_activity(session, issue, auth.user_id, 'issue_deleted', {'title': issue.title})
+    session.delete(issue)
     session.commit()
     return Response(status_code=204)
+
+
+def validate_assignee(session, workspace_id, user_id):
+    if user_id is not None and session.get(Membership, (workspace_id, user_id), populate_existing=True) is None:
+        raise HTTPException(422, 'Assignee must be a current member of this workspace.')

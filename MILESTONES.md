@@ -6,10 +6,10 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **2. Establish the project foundation** — React/TypeScript, FastAPI, PostgreSQL, configuration, migrations, automated checks, and fresh database setup. Local and hosted checks passed; see verification record.
 - [x] **3. Build the first working issue flow** — local workspace; create/view/edit/delete projects and issues through the interface, persistent data, input validation, and safe project deletion. API, UI interaction, and real HTTP checks passed. Live browser visual QA is not claimed.
 - [x] **4. Add accounts and secure sessions** — registration, Argon2id passwords, expiring/revocable cookie sessions, CSRF/Origin protection, local recovery, and local/hosted checks complete. Public access remains gated.
-- [x] **5. Add workspaces and permissions** — private workspaces, Owner/Member roles, member directory, scoped API checks, explicit legacy-data handling, and local/hosted checks complete. Invitations and membership management remain milestone 6.
-- [ ] **6. Add invitations and membership management** — expiring single-use invitations, member removal, and protection of the last owner.
-- [ ] **7. Complete issue management** — assignment, list/board views, status/priority changes, consistent views, and rejection of invalid assignees.
-- [ ] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
+- [x] **5. Add workspaces and permissions** — private workspaces, Owner/Member roles, member directory, scoped API checks, explicit legacy-data handling, and local/hosted checks complete. Invitation management is recorded separately in milestone 6.
+- [x] **6. Add invitations and membership management** — expiring single-use invitations, member removal, and protection of the last owner.
+- [x] **7. Complete issue management** — assignment, list/board views, status/priority changes, consistent views, and rejection of invalid assignees.
+- [x] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
 - [ ] **9. Add search, filtering, and pagination** — correct scoped search, stable pages, and representative query measurements.
 - [ ] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
 - [ ] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
@@ -64,4 +64,28 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Provide explicit local operator claim/demo-member tools without starting the invitation milestone.
 - [x] Confirm final hosted checks and push the completion record.
 
-No feature in milestones 6–14 is complete merely because a placeholder or plan exists. Live browser visual QA is still unverified; current UI evidence is interaction tests in jsdom and actual HTTP checks.
+### 6 - invitations and membership
+
+- [x] Create username-bound 48-hour invitations; show raw codes only at creation.
+- [x] Reject expired, revoked, reused and wrong-account codes; store only token hashes.
+- [x] Enforce Owner-only management and protect the last owner.
+- [x] Verify simultaneous owner demotion/removal with separate PostgreSQL connections.
+- [x] Remove workspace access on the next request and clear assignments atomically.
+
+### 7 - issue management
+
+- [x] Assign/unassign issues to current members; reject invalid/nonmember IDs.
+- [x] Provide list and board views using the same records.
+- [x] Preserve title, description, priority and assignment during board moves.
+- [x] Verify editor/board/list consistency and durable writes through HTTP.
+
+### 8 - discussion and activity
+
+- [x] Restrict comment edit/delete to the author, including against other Owners.
+- [x] Record issue/comment changes and removal-driven unassignment atomically.
+- [x] Inject history failures and verify issue/comment rollback.
+- [x] Retain deleted-issue activity and mark earlier issues as imported.
+- [x] Verify plain-text rendering, confirmations and failed-save input retention.
+- [x] Preserve existing data; record checks and limits in [collaboration delivery](docs/collaboration.md).
+
+Stop here for the walkthrough. No feature in milestones 9–14 is complete merely because a placeholder or plan exists. Live browser visual QA is still unverified; current UI evidence is interaction tests in jsdom and actual HTTP checks.

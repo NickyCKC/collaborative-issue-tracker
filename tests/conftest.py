@@ -30,7 +30,14 @@ def db(engine):
     with engine.connect() as connection:
         transaction = connection.begin()
         with Session(bind=connection, join_transaction_mode='create_savepoint') as session:
-            app.dependency_overrides[get_session] = lambda: session
+            def request_session():
+                try:
+                    yield session
+                except Exception:
+                    # Production closes its request session on failure, rolling back.
+                    session.rollback()
+                    raise
+            app.dependency_overrides[get_session] = request_session
             try:
                 yield session
             finally:

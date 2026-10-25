@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_engine
 from backend.models import Issue, Membership, Project, User, Workspace
-from scripts.local_membership import grant_access
 
 BASE = 'http://127.0.0.1:5173'
 user_ids = []
@@ -42,19 +41,37 @@ try:
         assert member.get(workspace_path).status_code == 404
         assert member.get(project_path).status_code == 404
         assert member.put(issue_path, json={'title': 'Forbidden'}).status_code == 404
-        with Session(get_engine()) as db:
-            grant_access(db, workspace_id, 'http_member_' + suffix)
+        invitation = owner.post(workspace_path + '/invitations', json={'username': 'http_member_' + suffix})
+        assert invitation.status_code == 201
+        token = invitation.json()['token']
+        assert member.post('/api/invitations/accept', json={'token': token}).status_code == 200
+        assert member.post('/api/invitations/accept', json={'token': token}).status_code == 400
+        member_id = member.get('/api/auth/me').json()['user']['id']
+        assert owner.put(issue_path, json={'title': 'Assigned', 'assignee_id': member_id}).status_code == 200
+        assert owner.get(issue_path).json()['assignee_id'] == member_id
+        comment = member.post(issue_path + '/comments', json={'body': 'HTTP discussion'}).json()
+        comment_path = issue_path + f"/comments/{comment['id']}"
+        assert owner.put(comment_path, json={'body': 'Forbidden'}).status_code == 403
+        assert member.put(comment_path, json={'body': 'Revised HTTP discussion'}).status_code == 200
+        assert member.delete(comment_path).status_code == 204
+        assert any(event['action'] == 'comment_deleted' for event in owner.get(issue_path + '/activity').json())
         assert member.get(workspace_path).json()['role'] == 'member'
         assert member.post(workspace_path + '/projects', json={'name': 'Forbidden'}).status_code == 403
-        assert member.put(issue_path, json={'title': 'Verified', 'status': 'done', 'priority': 'high'}).status_code == 200
+        assert member.put(issue_path, json={'title': 'Verified', 'status': 'done', 'priority': 'high', 'assignee_id': member_id}).status_code == 200
         assert owner.get(issue_path).json()['status'] == 'done'
         assert owner.delete(project_path).status_code == 409
         assert owner.put(workspace_path, json={'name': 'Verified workspace'}).status_code == 200
+        assert owner.delete(workspace_path + f'/members/{member_id}').status_code == 204
+        assert owner.get(issue_path).json()['assignee_id'] is None
+        assert member.get(issue_path).status_code == 404
+        owner_id = owner.get('/api/auth/me').json()['user']['id']
+        assert owner.delete(workspace_path + f'/members/{owner_id}').status_code == 409
         assert member.post('/api/auth/logout').status_code == 204
         assert member.get('/api/auth/me').status_code == 401
         assert owner.delete(issue_path).status_code == 204
+        assert owner.get(project_path + '/activity').json()[0]['action'] == 'issue_deleted'
         assert owner.delete(project_path).status_code == 204
-        print('PASS: real HTTP registration, sessions, workspace isolation, Member restrictions, CRUD, and logout.')
+        print('PASS: real HTTP registration, sessions, workspace isolation, invitations, assignment, board-equivalent updates, comments/history, removal, last-owner protection, CRUD, and logout.')
 finally:
     # Operator cleanup is intentionally not an account/workspace deletion API.
     # Every ID below came from records created by this run; existing data is untouched.

@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1–5 complete**. Accounts, expiring sessions, private workspaces, and Owner/Member permissions are implemented. Local and hosted verification passed 72 API tests, 17 interface tests, schema checks, and the production build. Live browser visual QA remains unverified. Work stops here for the walkthrough; milestone 6 has not begun. See [MILESTONES.md](MILESTONES.md), [verification](docs/verification.md), and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
+**Current stage:** milestones **1-8 complete locally**. Invitations, member/role management, assignment, list/board views, comments and issue activity history are implemented. Verification evidence is in [collaboration delivery](docs/collaboration.md); final hosted checks are pending. Live browser visual QA remains unverified. Stop here for the walkthrough before milestone 9. See [MILESTONES.md](MILESTONES.md) and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
 
 ## What works
 
@@ -13,13 +13,19 @@ A focused application for organizing projects and issues. Built with React, Type
 - Create, view, edit, and delete projects.
 - Create, view, edit, and delete issues within a project.
 - Edit issue descriptions, status (To do / In progress / Done), and priority (Low / Medium / High).
+- Issue username-bound invitations that expire after 48 hours, accept them once, or revoke them.
+- Promote/demote members and remove access while retaining at least one owner.
+- Assign issues to current members; removal clears their assignments.
+- Switch between an issue list and three status columns; move cards with explicit controls.
+- Add plain-text comments; edit/delete your own comments.
+- Read issue changes and comment events; project history retains deleted-issue events.
 - Persist records in PostgreSQL across application restarts.
 - Reject blank/oversized fields, invalid status/priority values, and unknown request fields.
 - Prevent project deletion while issues remain; the database enforces the relationship.
 - Show loading, empty, retry, and save-error states. Failed saves preserve entered text.
 - Display UTC-backed timestamps in the viewer's local time.
 
-Keep all services bound to `127.0.0.1`; do not publish this stage. Public registration-abuse protection and self-service account recovery are not implemented. Invitations, member/role changes, and member removal are milestone 6. The repository remains private.
+Keep all services bound to `127.0.0.1`; do not publish this stage. Public registration-abuse protection and self-service account recovery are not implemented. The repository remains private.
 
 ## Windows setup
 
@@ -65,7 +71,7 @@ A **migration** is a versioned database change. Apply migrations before starting
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Expected: migration version `002 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. When upgrading from milestone 3, stop the old API before applying the migration and restart it afterward.
+Expected: migration version `003 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. Stop the old API before applying new migrations and restart it afterward. Migration 003 retains existing rows and marks earlier issues as imported; it does not invent their past activity.
 
 ### 4. Start the interface (terminal C)
 

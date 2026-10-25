@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import type { Auth, Issue, Member, Project, Workspace } from './api'
 import Editor from './Editor'
+import Team from './Team'
+import Discussion, { History } from './Discussion'
+import type { Activity } from './api'
 
 const statusLabels = { todo: 'To do', in_progress: 'In progress', done: 'Done' }
 type Modal = { kind: 'project'; project?: Project } | { kind: 'issue'; issue?: Issue }
   | { kind: 'delete-project'; project: Project } | { kind: 'delete-issue'; issue: Issue }
-  | { kind: 'workspace'; workspace?: Workspace } | { kind: 'members' }
+  | { kind: 'workspace'; workspace?: Workspace } | { kind: 'members' } | { kind: 'join' } | { kind: 'activity' }
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -26,6 +29,8 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const [modal, setModal] = useState<Modal | null>(null)
+  const [view, setView] = useState<'list' | 'board'>('list')
+  const [activity, setActivity] = useState<Activity[]>([])
   const [notice, setNotice] = useState('')
 
   const workspace = workspaces.find(item => item.id === workspaceId)
@@ -57,7 +62,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
     const controller = new AbortController()
     setProjects([])
     setMembers([])
-    if (workspaceId === null) { setLoadingProjects(false); return }
+    if (workspaceId === null) { setProjectId(null); setLoadingProjects(false); return }
     setLoadingProjects(true)
     Promise.all([
       request<Project[]>(`/workspaces/${workspaceId}/projects`, { signal: controller.signal }),
@@ -136,7 +141,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
     const existing = modal.issue
     await request<Issue>(`/projects/${projectId}/issues${existing ? `/${existing.id}` : ''}`, {
       method: existing ? 'PUT' : 'POST',
-      body: JSON.stringify({ title: data.get('title'), description: data.get('description'), status: data.get('status'), priority: data.get('priority') }),
+      body: JSON.stringify({ title: data.get('title'), description: data.get('description'), status: data.get('status'), priority: data.get('priority'), assignee_id: data.get('assignee_id') ? Number(data.get('assignee_id')) : null }),
     })
     changed(existing ? 'Issue updated.' : 'Issue created.')
   }
@@ -160,6 +165,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
           {workspaces.map(item => <option key={item.id} value={item.id}>{item.name} ({item.role})</option>)}
         </select></label>
         <div className="workspace-buttons"><button className="text-button" onClick={() => setModal({ kind: 'workspace' })}>+ New workspace</button>
+          <button className="text-button" onClick={() => setModal({ kind: 'join' })}>Join workspace</button>
           {isOwner && <button className="text-button" onClick={() => setModal({ kind: 'workspace', workspace })}>Rename</button>}
           {workspace && <button className="text-button" onClick={() => setModal({ kind: 'members' })}>Members ({members.length})</button>}
         </div>
@@ -185,46 +191,54 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
           <section className="empty-state welcome"><span className="empty-symbol">◇</span><p className="eyebrow">A LITTLE STRUCTURE. A CLEARER DAY.</p><h1>Good work starts<br />with a project.</h1><p>{isOwner ? 'Create a project to bring your tasks, ideas, and next steps into one place.' : 'A workspace owner can create the first project.'}</p>{isOwner && <button className="button primary" onClick={() => setModal({ kind: 'project' })}>+ Create your first project</button>}</section>
           : <>
             <section className="project-header"><div><p className="eyebrow">PROJECT OVERVIEW</p><h1>{project.name}</h1><p className="project-description">{project.description || 'A space to organize what comes next.'}</p></div>{isOwner && <div className="project-actions"><button className="button secondary" onClick={() => setModal({ kind: 'project', project })}>Edit project</button><button className="icon-button" aria-label="Delete project" title="Delete project" onClick={() => setModal({ kind: 'delete-project', project })}>×</button></div>}</section>
+            <button className="button secondary" onClick={async () => { setError(''); try { setActivity(await request<Activity[]>(`/projects/${projectId}/activity`)); setModal({ kind: 'activity' }) } catch (error) { setError(message(error)) } }}>Project activity</button>
             <section className="summary" aria-label="Project summary">
               <div><span className="muted">Total issues</span><strong>{loadingIssues ? '—' : issues.length}</strong></div>
               <div><span className="muted">In progress</span><strong>{loadingIssues ? '—' : issues.filter(issue => issue.status === 'in_progress').length}</strong></div>
               <div><span className="muted">Completed</span><strong>{loadingIssues ? '—' : completed}<small> / {loadingIssues ? '—' : issues.length}</small></strong></div>
             </section>
             <section className="issues-section" aria-labelledby="issues-heading">
-              <div className="section-heading"><div><h2 id="issues-heading">All issues <span className="count">{issues.length}</span></h2><p className="muted">One place for the work ahead.</p></div><button className="button primary" onClick={() => setModal({ kind: 'issue' })}>+ New issue</button></div>
+              <div className="section-heading"><div><h2 id="issues-heading">All issues <span className="count">{issues.length}</span></h2><p className="muted">One place for the work ahead.</p></div><div className="workspace-buttons"><button className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>List view</button><button className="button secondary" aria-pressed={view === 'board'} onClick={() => setView('board')}>Board view</button><button className="button primary" onClick={() => setModal({ kind: 'issue' })}>+ New issue</button></div></div>
               {loadingIssues ? <div className="empty-state compact"><p>Loading issues…</p></div> : !issues.length ?
                 <div className="empty-state compact"><span className="empty-symbol">≡</span><h3>A clean slate.</h3><p>Add your first issue to turn an idea into a next step.</p><button className="button secondary" onClick={() => setModal({ kind: 'issue' })}>Create an issue</button></div>
+                : view === 'board' ? <div className="board">{(Object.keys(statusLabels) as Issue['status'][]).map(status => <section className="board-column" key={status} aria-label={`${statusLabels[status]} column`}><h3>{statusLabels[status]}</h3>{issues.filter(issue => issue.status === status).map(issue => <article className="board-card" key={issue.id}><button className="issue-main" aria-label={`Open issue ${issue.title}`} onClick={() => setModal({ kind: 'issue', issue })}><span className="issue-copy"><span>ISS-{issue.id} / {issue.priority}</span><strong>{issue.title}</strong><span>{members.find(member => member.user_id === issue.assignee_id)?.username ?? 'Unassigned'}</span></span></button><label>Move {issue.title}<select value={issue.status} onChange={async event => {
+                    const status = event.target.value
+                    setError('')
+                    try { await request(`/projects/${issue.project_id}/issues/${issue.id}`, { method: 'PUT', body: JSON.stringify({ title: issue.title, description: issue.description, priority: issue.priority, assignee_id: issue.assignee_id ?? null, status }) }); setRevision(value => value + 1) } catch (error) { setError(message(error)) }
+                  }}>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></article>)}</section>)}</div>
                 : <ul className="issue-list">{issues.map(issue => <li key={issue.id}>
                   <button className="issue-main" onClick={() => setModal({ kind: 'issue', issue })} aria-label={`Open issue ${issue.title}`}>
                     <span className={`status-icon ${issue.status}`} aria-hidden="true">{issue.status === 'done' ? '✓' : issue.status === 'in_progress' ? '◐' : '○'}</span>
                     <span className="issue-copy"><span className="issue-id">ISS-{issue.id}</span><strong>{issue.title}</strong></span>
                     <span className={`status-badge ${issue.status}`}>{statusLabels[issue.status]}</span>
-                    <span className={`priority ${issue.priority}`}>{issue.priority}</span>
+                    <span className={`priority ${issue.priority}`}>{issue.priority}</span><span className="assignee">{members.find(member => member.user_id === issue.assignee_id)?.username ?? 'Unassigned'}</span>
                   </button>
                   <button className="icon-button delete-issue" aria-label={`Delete issue ${issue.title}`} onClick={() => setModal({ kind: 'delete-issue', issue })}>×</button>
                 </li>)}</ul>}
             </section>
           </>}
-        <footer className="page-footer">A focused space for the work that matters.<span>Issue Tracker · v0.2</span></footer>
+        <footer className="page-footer">A focused space for the work that matters.<span>Issue Tracker · v0.3</span></footer>
       </div>
     </main>
 
     {modal?.kind === 'workspace' && <Editor title={modal.workspace ? 'Rename workspace' : 'Create workspace'} submitLabel={modal.workspace ? 'Save changes' : 'Create workspace'} onClose={() => setModal(null)} onSubmit={saveWorkspace}>
       <label>Workspace name<input name="name" required maxLength={80} defaultValue={modal.workspace?.name} placeholder="e.g. Product team" /></label>
-      <p className="muted small">{modal.workspace ? 'Only owners can rename this workspace.' : 'You will be the owner. Invitations arrive in the next milestone.'}</p>
+      <p className="muted small">{modal.workspace ? 'Only owners can rename this workspace.' : 'You will be the owner and can invite members.'}</p>
     </Editor>}
-    {modal?.kind === 'members' && <Editor title="Workspace members" submitLabel="Done" onClose={() => setModal(null)} onSubmit={async () => setModal(null)}>
-      <ul className="member-list">{members.map(member => <li key={member.user_id}><strong>{member.username}</strong><span className="status-badge">{member.role}</span></li>)}</ul>
-      <p className="muted small">Owners manage settings and projects. Members work on issues. Invitations and membership changes arrive in the next milestone.</p>
-    </Editor>}
+    {modal?.kind === 'members' && workspace && <Team workspace={workspace} members={members} request={request} onClose={() => setModal(null)} onChanged={() => changed('Membership updated.')} />}
+    {modal?.kind === 'join' && <Editor title="Join workspace" submitLabel="Join workspace" onClose={() => setModal(null)} onSubmit={async data => {
+      const saved = await request<Workspace>('/invitations/accept', { method: 'POST', body: JSON.stringify({ token: data.get('token') }) }); switchWorkspace(saved.id); changed('Invitation accepted.')
+    }}><label>Invitation code<input name="token" required minLength={43} maxLength={43} autoComplete="off" /></label><p>Sign in with the username the owner invited.</p></Editor>}
+    {modal?.kind === 'activity' && <Editor title="Project activity" submitLabel="Done" onClose={() => setModal(null)} onSubmit={async () => setModal(null)}><History items={activity} />{!activity.length && <p>No activity yet.</p>}</Editor>}
     {modal?.kind === 'project' && <Editor title={modal.project ? 'Edit project' : 'Create project'} submitLabel={modal.project ? 'Save changes' : 'Create project'} onClose={() => setModal(null)} onSubmit={saveProject}>
       <label>Project name<input name="name" required maxLength={80} defaultValue={modal.project?.name} placeholder="e.g. Website launch" /></label>
       <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={5000} defaultValue={modal.project?.description} placeholder="What is this project about?" rows={3} /></label>
     </Editor>}
-    {modal?.kind === 'issue' && <Editor title={modal.issue ? `Edit issue ISS-${modal.issue.id}` : 'Create issue'} submitLabel={modal.issue ? 'Save changes' : 'Create issue'} onClose={() => setModal(null)} onSubmit={saveIssue}>
+    {modal?.kind === 'issue' && <Editor title={modal.issue ? `Edit issue ISS-${modal.issue.id}` : 'Create issue'} submitLabel={modal.issue ? 'Save changes' : 'Create issue'} onClose={() => setModal(null)} onSubmit={saveIssue} afterForm={modal.issue && <Discussion projectId={modal.issue.project_id} issueId={modal.issue.id} userId={auth.user.id} request={request} />}>
       <label>Issue title<input name="title" required maxLength={160} defaultValue={modal.issue?.title} placeholder="What needs to happen?" /></label>
       <label>Description <span className="muted">(optional)</span><textarea name="description" maxLength={5000} defaultValue={modal.issue?.description} placeholder="Add context, steps, or an expected outcome." rows={5} /></label>
       <div className="form-columns"><label>Status<select name="status" defaultValue={modal.issue?.status ?? 'todo'}><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></label><label>Priority<select name="priority" defaultValue={modal.issue?.priority ?? 'medium'}><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label></div>
+      <label>Assignee<select name="assignee_id" defaultValue={modal.issue?.assignee_id ?? ''}><option value="">Unassigned</option>{members.map(member => <option key={member.user_id} value={member.user_id}>{member.username}</option>)}</select></label>
       {modal.issue && <p className="muted small">Created {new Date(modal.issue.created_at).toLocaleString()}<br />Updated {new Date(modal.issue.updated_at).toLocaleString()}</p>}
     </Editor>}
     {(modal?.kind === 'delete-project' || modal?.kind === 'delete-issue') && <Editor title={modal.kind === 'delete-project' ? 'Delete project?' : 'Delete issue?'} submitLabel="Delete" destructive onClose={() => setModal(null)} onSubmit={remove}>

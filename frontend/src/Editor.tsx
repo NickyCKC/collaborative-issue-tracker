@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 
 type Props = {
-  title: string; children: ReactNode; submitLabel: string; destructive?: boolean
+  title: string; children: ReactNode; submitLabel: string; destructive?: boolean; afterForm?: ReactNode
   onClose: () => void; onSubmit: (data: FormData) => Promise<void>
 }
 
 // Native dialog supplies keyboard focus containment and returns focus on close.
-export default function Editor({ title, children, submitLabel, destructive, onClose, onSubmit }: Props) {
+export default function Editor({ title, children, submitLabel, destructive, afterForm, onClose, onSubmit }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -43,5 +43,6 @@ export default function Editor({ title, children, submitLabel, destructive, onCl
         </footer>
       </fieldset>
     </form>
+    {afterForm}
   </dialog>
 }

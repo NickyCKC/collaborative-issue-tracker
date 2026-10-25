@@ -1,3 +1,7 @@
+# Current checkpoint
+
+Milestones 6-8: 93 local PostgreSQL tests and 25 interface tests pass. See [collaboration delivery](collaboration.md) for current capabilities, migration preservation, HTTP checks and limitations. Older checkpoints below remain historical evidence.
+
 # Verification record
 
 ## Milestones 4–5 — October 25, 2026 (Asia/Singapore)
