@@ -108,4 +108,16 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Test simultaneous stale edits and duplicate creates using independent PostgreSQL transactions.
 - [x] Verify headers, conflicts and replay through the real HTTP proxy; document limitations.
 
-Milestone 11 is authorized and in progress. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.
+### 11 - background notifications
+
+- [x] Commit recipient jobs with issue/comment activity; enqueue failure rolls back the whole change.
+- [x] Run a separate PostgreSQL worker and deliver a durable in-app inbox.
+- [x] Recheck membership and cancel obsolete assignments/comments before delivery.
+- [x] Retry with backoff up to five attempts; expose sanitized failures and Owner-controlled retry.
+- [x] Prevent duplicate inbox effects with transaction locks and a unique job receipt.
+- [x] Verify actual worker process crash/restart, competing workers, partial rollback, retry exhaustion and access boundaries.
+- [x] Provide inbox/read/open/older-entry controls and Owner delivery filtering/retry controls.
+- [x] Pass 129 local backend tests, 34 interface tests, build, schema/dependency checks and separate-process HTTP delivery.
+- [ ] Confirm final hosted checks and push the completion record.
+
+Milestone 11 final hosted verification is pending. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.

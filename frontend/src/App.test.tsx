@@ -214,6 +214,7 @@ test('members can work on issues but do not see owner controls', async () => {
   expect(screen.queryByRole('button', { name: 'Delete project' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Create project' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Notification delivery' })).not.toBeInTheDocument()
 })
 
 test('switches workspace without retaining the previous project or issues', async () => {
@@ -395,4 +396,22 @@ test('retrying a failed create keeps its key while a new action gets a new key',
   await user.click(screen.getByRole('button', { name: 'Create issue' }))
   await waitFor(() => expect(keys).toHaveLength(3))
   expect(keys[2]).not.toBe(keys[1])
+})
+
+
+test('opens an inbox notification in its actual workspace and project', async () => {
+  const original = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, options) => {
+    if (String(input) === '/api/notifications') return Response.json({ items: [{ id: 3, workspace_id: 1, project_id: 1, issue_id: 7, issue_number: 7, kind: 'comment', actor_username: 'member', created_at: '2026-01-01', read_at: null }], next_before_id: null })
+    return original(input, options)
+  })
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Notifications' }))
+  await user.click(await screen.findByRole('button', { name: 'Open issue ISS-7' }))
+  expect(await screen.findByLabelText('Issue title')).toHaveValue('Fix checkout')
+  expect(screen.getByRole('dialog')).toHaveAccessibleName('Edit issue ISS-7')
+  await user.click(screen.getByRole('button', { name: 'Close dialog' }))
+  expect(screen.getByRole('heading', { name: 'Website launch' })).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Open issue Fix checkout' })).toBeVisible()
 })

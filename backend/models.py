@@ -1,7 +1,7 @@
 """Accounts, expiring sessions, workspace membership, projects, and issues."""
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -119,3 +119,36 @@ class CreationRequest(Base):
     payload_hash: Mapped[str] = mapped_column(String(64))
     resource_id: Mapped[int] = mapped_column()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class NotificationJob(Base):
+    __tablename__ = 'notification_jobs'
+    __table_args__ = (
+        UniqueConstraint('activity_id', 'recipient_id', name='notification_event_recipient'),
+        CheckConstraint("state IN ('pending', 'delivered', 'failed', 'cancelled')", name='notification_job_state'),
+        CheckConstraint("kind IN ('assignment', 'comment')", name='notification_job_kind'),
+        CheckConstraint('attempts BETWEEN 0 AND 5', name='notification_attempts'),
+        Index('ix_notification_jobs_due', 'state', 'available_at', 'id'),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    workspace_id: Mapped[int] = mapped_column(ForeignKey('workspaces.id', ondelete='CASCADE'), index=True)
+    project_id: Mapped[int | None] = mapped_column(ForeignKey('projects.id', ondelete='SET NULL'))
+    issue_id: Mapped[int | None] = mapped_column(ForeignKey('issues.id', ondelete='SET NULL'))
+    issue_number: Mapped[int]
+    activity_id: Mapped[int] = mapped_column(ForeignKey('activities.id', ondelete='CASCADE'))
+    recipient_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    state: Mapped[str] = mapped_column(String(12), default='pending', server_default='pending')
+    attempts: Mapped[int] = mapped_column(default=0, server_default='0')
+    available_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_error: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Notification(Base):
+    __tablename__ = 'notifications'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey('notification_jobs.id', ondelete='CASCADE'), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

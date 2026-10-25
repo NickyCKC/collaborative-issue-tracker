@@ -4,12 +4,14 @@ import type { Auth, Issue, Member, Project, Workspace } from './api'
 import Editor from './Editor'
 import Team from './Team'
 import Discussion, { History } from './Discussion'
+import Notifications, { Delivery } from './Notifications'
 import type { Activity, IssuePage, Page, CreationAttempt } from './api'
 
 const statusLabels = { todo: 'To do', in_progress: 'In progress', done: 'Done' }
 type Modal = { kind: 'project'; project?: Project } | { kind: 'issue'; issue?: Issue }
   | { kind: 'delete-project'; project: Project } | { kind: 'delete-issue'; issue: Issue }
   | { kind: 'workspace'; workspace?: Workspace } | { kind: 'members' } | { kind: 'join' } | { kind: 'activity' }
+  | { kind: 'notifications' } | { kind: 'delivery' }
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -173,6 +175,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
       method: existing ? 'PUT' : 'POST', headers: existing ? versionHeaders(existing.version) : creationHeaders(issueAttempt, body), body,
     })
     issueAttempt.current = null
+    if (!existing) setCursors([{}])
     changed(existing ? 'Issue updated.' : 'Issue created.')
   }
 
@@ -209,6 +212,8 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
           <button className="text-button" onClick={() => setModal({ kind: 'join' })}>Join workspace</button>
           {isOwner && <button className="text-button" onClick={() => setModal({ kind: 'workspace', workspace })}>Rename</button>}
           {workspace && <button className="text-button" onClick={() => setModal({ kind: 'members' })}>Members ({members.length})</button>}
+          <button className="text-button" onClick={() => setModal({ kind: 'notifications' })}>Notifications</button>
+          {isOwner && <button className="text-button" onClick={() => setModal({ kind: 'delivery' })}>Notification delivery</button>}
         </div>
       </div>
       <div className="sidebar-heading"><h2>Projects <span>{projects.length}</span></h2>{isOwner && <button className="icon-button" aria-label="Create project" onClick={() => setModal({ kind: 'project' })}>+</button>}</div>
@@ -233,13 +238,13 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
           : <>
             <section className="project-header"><div><p className="eyebrow">PROJECT OVERVIEW</p><h1>{project.name}</h1><p className="project-description">{project.description || 'A space to organize what comes next.'}</p></div>{isOwner && <div className="project-actions"><button className="button secondary" onClick={() => setModal({ kind: 'project', project })}>Edit project</button><button className="icon-button" aria-label="Delete project" title="Delete project" onClick={() => setModal({ kind: 'delete-project', project })}>×</button></div>}</section>
             <button className="button secondary" onClick={async () => { setError(''); try { await loadActivity() } catch (error) { setError(message(error)) } }}>Project activity</button>
-            <section className="summary" aria-label="Project summary">
-              <div><span className="muted">Total issues</span><strong>{loadingIssues ? '—' : page?.total ?? 0}</strong></div>
+            <section className="summary" aria-label="Filtered issue summary">
+              <div><span className="muted">Matching issues</span><strong>{loadingIssues ? '—' : page?.total ?? 0}</strong></div>
               <div><span className="muted">In progress</span><strong>{loadingIssues ? '—' : page?.in_progress ?? 0}</strong></div>
               <div><span className="muted">Completed</span><strong>{loadingIssues ? '—' : completed}<small> / {loadingIssues ? '—' : page?.total ?? 0}</small></strong></div>
             </section>
             <section className="issues-section" aria-labelledby="issues-heading">
-              <div className="section-heading"><div><h2 id="issues-heading">All issues <span className="count">{page?.total ?? 0}</span></h2><p className="muted">One place for the work ahead.</p></div><div className="workspace-buttons"><button className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>List view</button><button className="button secondary" aria-pressed={view === 'board'} onClick={() => setView('board')}>Board view</button><button className="button primary" onClick={() => setModal({ kind: 'issue' })}>+ New issue</button></div></div>
+              <div className="section-heading"><div><h2 id="issues-heading">Issues <span className="count">{page?.total ?? 0}</span></h2><p className="muted">One place for the work ahead.</p></div><div className="workspace-buttons"><button className="button secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}>List view</button><button className="button secondary" aria-pressed={view === 'board'} onClick={() => setView('board')}>Board view</button><button className="button primary" onClick={() => setModal({ kind: 'issue' })}>+ New issue</button></div></div>
               <form className="issue-filters" aria-label="Issue filters" onSubmit={event => { event.preventDefault(); setFilters(current => ({ ...current, q: searchText.trim() })); setCursors([{}]); setError('') }}>
                 <label>Search issues<input maxLength={200} value={searchText} onChange={event => setSearchText(event.target.value)} placeholder="Title or description" /></label><button className="button secondary">Search</button>
                 <label>Filter status<select value={filters.status} onChange={event => filter('status', event.target.value)}><option value="">All statuses</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -266,10 +271,17 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
               <nav className="pagination" aria-label="Issue pages"><button className="button secondary" disabled={loadingIssues || cursors.length <= 1} onClick={() => setCursors(current => current.slice(0, -1))}>Previous page</button><span>Page {cursors.length}</span><button className="button secondary" disabled={loadingIssues || !page?.next_before_id} onClick={() => { if (page?.next_before_id) setCursors(current => [...current, { before_id: String(page.next_before_id), through_id: String(page.through_id) }]) }}>Next page</button><button className="text-button" onClick={() => { setCursors([{}]); setRevision(value => value + 1) }}>Refresh results</button></nav>
             </section>
           </>}
-        <footer className="page-footer">A focused space for the work that matters.<span>Issue Tracker · v0.3</span></footer>
+        <footer className="page-footer">A focused space for the work that matters.<span>Issue Tracker · v0.4</span></footer>
       </div>
     </main>
 
+    {modal?.kind === 'notifications' && <Notifications request={request} onClose={() => setModal(null)} onOpen={async item => {
+      if (!item.project_id || !item.issue_id) return
+      const issue = await request<Issue>(`/projects/${item.project_id}/issues/${item.issue_id}`)
+      if (item.workspace_id !== workspaceId) switchWorkspace(item.workspace_id)
+      setProjectId(item.project_id); setModal({ kind: 'issue', issue })
+    }} />}
+    {modal?.kind === 'delivery' && workspace && <Delivery workspaceId={workspace.id} request={request} onClose={() => setModal(null)} />}
     {modal?.kind === 'workspace' && <Editor key={modal.workspace?.version ?? 'new'} onReload={reloadRecord} title={modal.workspace ? 'Rename workspace' : 'Create workspace'} submitLabel={modal.workspace ? 'Save changes' : 'Create workspace'} onClose={() => setModal(null)} onSubmit={saveWorkspace}>
       <label>Workspace name<input name="name" required maxLength={80} defaultValue={modal.workspace?.name} placeholder="e.g. Product team" /></label>
       <p className="muted small">{modal.workspace ? 'Only owners can rename this workspace.' : 'You will be the owner and can invite members.'}</p>

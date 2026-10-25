@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1-8 complete**. Invitations, member/role management, assignment, list/board views, comments and issue activity history are implemented. Verification evidence is in [collaboration delivery](docs/collaboration.md); local and hosted checks pass (93 backend tests, 25 interface tests and the production build). Live browser visual QA remains unverified. Stop here for the walkthrough before milestone 9. See [MILESTONES.md](MILESTONES.md) and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
+**Current stage:** milestones **1-10 complete**, with milestone 11 implemented and undergoing final hosted verification. Search/filters/pages, versioned edits, retry-safe issue/comment creation and a background in-app notification worker are available locally. Local checks pass 129 backend tests and 34 interface tests. See [milestones 9-11 delivery and walkthrough](docs/search-concurrency-notifications.md) for behavior, commands and limits. Live browser visual QA remains unverified. Stop before milestone 12 and deployment.
 
 ## What works
 
@@ -19,6 +19,11 @@ A focused application for organizing projects and issues. Built with React, Type
 - Switch between an issue list and three status columns; move cards with explicit controls.
 - Add plain-text comments; edit/delete your own comments.
 - Read issue changes and comment events; project history retains deleted-issue events.
+- Search title/description and combine status, priority and assignee filters with stable ID pages.
+- Reject stale edits/deletes using record versions; keep failed drafts until explicit reload.
+- Prevent duplicate issue/comment creation for matching retry keys within 24 hours.
+- Queue assignment/comment notifications transactionally and deliver them in a separate worker.
+- Read a private notification inbox; Owners inspect delivery states and retry failed jobs.
 - Persist records in PostgreSQL across application restarts.
 - Reject blank/oversized fields, invalid status/priority values, and unknown request fields.
 - Prevent project deletion while issues remain; the database enforces the relationship.
@@ -71,7 +76,7 @@ A **migration** is a versioned database change. Apply migrations before starting
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Expected: migration version `003 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. Stop the old API before applying new migrations and restart it afterward. Migration 003 retains existing rows and marks earlier issues as imported; it does not invent their past activity.
+Expected: migration version `006 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. Stop the old API before applying new migrations and restart it afterward. Migration 003 marks earlier issues as imported; 004 adds the search index, 005 adds versions/retry metadata, and 006 adds notification tables. Existing application rows are retained.
 
 ### 4. Start the interface (terminal C)
 
@@ -83,11 +88,19 @@ Open **http://127.0.0.1:5173/**. Expected: a sign-in screen. Choose **Create an 
 
 Create a project and issue, edit its status/priority, and reload. Your session and records should remain. Issue deletion asks for confirmation; projects must be empty before deletion. Use fictional demonstration data only. Existing milestone-3 data is retained in the unclaimed legacy workspace and is never automatically granted to the first registrant; [explicit local recovery instructions](docs/accounts-and-workspaces.md#existing-milestone-3-data) explain how to claim it.
 
+### 5. Start background notifications (terminal D)
+
+```powershell
+.\.venv\Scripts\python.exe -m backend.worker
+```
+
+Expected: `Notification worker started; polling every 1 second(s). Press Ctrl+C to stop.` Leave it running. It needs no URL or additional port. Without it, requests still save notification jobs, which remain pending until the worker starts. New assignments notify the assignee (except self-assignment); new comments notify other current workspace members. This is an in-app inbox, with no email sender. Use Notifications to read it and, as an Owner, Notification delivery to inspect failures/retries. More details: [worker guide](docs/search-concurrency-notifications.md).
+
 Interactive API documentation: **http://127.0.0.1:8000/api/docs**. Health check: **http://127.0.0.1:8000/api/health**.
 
-In `/api/docs`, first register or sign in, then call `/api/auth/me` to obtain the session's `csrf_token`. Enter it in the `X-CSRF-Token` field for writes. The browser cookie identifies the session. These operations affect real local records, not a separate sandbox.
+In `/api/docs`, first register or sign in, then call `/api/auth/me` to obtain the session's `csrf_token`. Enter it in the `X-CSRF-Token` field for writes. The browser cookie identifies the session. For edits/deletes, first GET the record and supply its quoted version in If-Match. Issue/comment creation also requires a fresh Idempotency-Key (a UUID works); reuse that key only when retrying the same action. These operations affect real local records, not a separate sandbox.
 
-Stop the frontend and API with `Ctrl+C`, then stop the database the same way. This preserves records for the next session.
+Stop the frontend, API and worker with `Ctrl+C`, then stop the database the same way. This preserves records for the next session.
 
 ## Checks
 

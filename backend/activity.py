@@ -3,14 +3,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.models import Activity, Issue, Project, User
+from backend.notifications import enqueue_notifications
 
 
 def record_activity(session: Session, issue: Issue, actor_id: int, action: str, details: dict):
     session.flush()
     project = session.get(Project, issue.project_id)
-    session.add(Activity(workspace_id=project.workspace_id, project_id=project.id,
+    event = Activity(workspace_id=project.workspace_id, project_id=project.id,
                          issue_id=issue.id, issue_number=issue.id, actor_id=actor_id,
-                         action=action, details=details))
+                         action=action, details=details)
+    session.add(event)
+    session.flush()
+    enqueue_notifications(session, issue, event)
 
 
 def read_activity(session: Session, *, project_id: int, issue_id: int | None = None, limit=50, before_id=None):

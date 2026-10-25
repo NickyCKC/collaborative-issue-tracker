@@ -48,3 +48,7 @@ export function creationHeaders(attempt: { current: CreationAttempt }, body: str
   return { 'Idempotency-Key': attempt.current.key }
 }
 export function versionHeaders(version: number) { return { 'If-Match': `"${version}"` } }
+
+export type InboxItem = { id: number; workspace_id: number; project_id: number | null; issue_id: number | null; issue_number: number; kind: 'assignment' | 'comment'; actor_username: string | null; created_at: string; read_at: string | null }
+export type DeliveryJob = { id: number; recipient: string; issue_number: number; kind: string; state: string; attempts: number; available_at: string; last_error: string | null }
+export type DeliveryPage = Page<DeliveryJob> & { counts: Record<string, number> }

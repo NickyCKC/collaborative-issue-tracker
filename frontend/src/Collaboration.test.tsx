@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import Team from './Team'
 import Discussion from './Discussion'
+import { ApiError } from './api'
 import type { Comment, Invitation, Request } from './api'
 
 test('owner creates a code once, revokes it, and confirms removal', async () => {
@@ -85,4 +86,52 @@ test('failed comment submission retains entered text for retry', async () => {
   await user.click(screen.getByRole('button', { name: 'Add comment' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Connection interrupted.')
   expect(screen.getByLabelText('New comment')).toHaveValue('Keep this note')
+})
+
+
+test('comment conflict retains the draft until explicit reload and uses the new version', async () => {
+  let current = { id: 2, version: 1, author_id: 1, username: 'owner', body: 'Original', created_at: '2026-01-01', updated_at: '2026-01-01' }
+  const versions: string[] = []
+  const request = vi.fn(async (path: string, options?: RequestInit) => {
+    if (path.endsWith('/activity')) return { items: [], next_before_id: null }
+    if (options?.method === 'PUT') {
+      const expected = new Headers(options.headers).get('If-Match')!
+      versions.push(expected)
+      if (expected !== `"${current.version}"`) throw new ApiError('This comment changed.', 412)
+      current = { ...current, body: JSON.parse(String(options.body)).body, version: current.version + 1 }
+    }
+    if (path.endsWith('/comments/2')) return { ...current }
+    return { items: [{ ...current }], next_before_id: null }
+  }) as Request
+  const user = userEvent.setup()
+  render(<Discussion projectId={1} issueId={7} userId={1} request={request} />)
+  await user.click(await screen.findByRole('button', { name: 'Edit comment 2' }))
+  await user.clear(screen.getByLabelText('Edit comment'))
+  await user.type(screen.getByLabelText('Edit comment'), 'My draft')
+  current = { ...current, body: 'Saved elsewhere', version: 2 }
+  await user.click(screen.getByRole('button', { name: 'Save comment' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('This comment changed.')
+  expect(screen.getByLabelText('Edit comment')).toHaveValue('My draft')
+  await user.click(screen.getByRole('button', { name: 'Reload latest comment (discard draft)' }))
+  await waitFor(() => expect(screen.getByLabelText('Edit comment')).toHaveValue('Saved elsewhere'))
+  await user.click(screen.getByRole('button', { name: 'Save comment' }))
+  await waitFor(() => expect(screen.queryByLabelText('Edit comment')).not.toBeInTheDocument())
+  expect(versions).toEqual(['"1"', '"2"'])
+})
+
+test('discussion loads older comments and activity without replacing current entries', async () => {
+  const makeComment = (id: number) => ({ id, version: 1, author_id: 2, username: 'other', body: `Note ${id}`, created_at: '2026-01-01', updated_at: '2026-01-01' })
+  const request = vi.fn(async (path: string) => {
+    const older = path.includes('before_id=2')
+    if (path.includes('/activity')) return { items: [{ id: older ? 1 : 2, issue_number: 7, action: older ? 'comment_created' : 'comment_updated', details: {}, created_at: '2026-01-01' }], next_before_id: older ? null : 2 }
+    return { items: [makeComment(older ? 1 : 2)], next_before_id: older ? null : 2 }
+  }) as Request
+  const user = userEvent.setup()
+  render(<Discussion projectId={1} issueId={7} userId={1} request={request} />)
+  expect(await screen.findByText('Note 2')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Load older comments' }))
+  expect(await screen.findByText('Note 1')).toBeVisible()
+  expect(screen.getByText('Note 2')).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'Load older issue activity' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Load older issue activity' })).not.toBeInTheDocument())
 })

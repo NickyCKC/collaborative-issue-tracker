@@ -17,12 +17,14 @@ from backend.auth import Authenticated, Database, router as auth_router
 from backend.models import Issue, Membership, Project, User, Workspace
 from backend.schemas import IssueInput, IssueRead, IssuePage, MemberRead, ProjectInput, ProjectRead, WorkspaceInput, WorkspaceRead
 from backend.search import Search, issue_page
+from backend.notifications import router as notification_router
 
 app = FastAPI(title='Issue Tracker', version='0.4.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 app.include_router(auth_router)
 app.include_router(team_router)
 app.include_router(discussion_router)
+app.include_router(notification_router)
 ALLOWED_ORIGINS = set(os.getenv('APP_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000').split(','))
 
 

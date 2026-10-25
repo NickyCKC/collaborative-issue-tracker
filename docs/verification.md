@@ -1,6 +1,6 @@
 # Current checkpoint
 
-Milestones 6-8: 93 local PostgreSQL tests and 25 interface tests pass. See [collaboration delivery](collaboration.md) for current capabilities, migration preservation, HTTP checks and limitations. Older checkpoints below remain historical evidence.
+Milestones 9-11: 129 local PostgreSQL tests and 34 interface tests pass. See [current delivery](search-concurrency-notifications.md) for search measurements, concurrent/retried requests, separate worker recovery and limitations. Milestone 11 hosted verification is pending. Older checkpoints below remain historical evidence.
 
 # Verification record
 
