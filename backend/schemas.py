@@ -90,6 +90,7 @@ class CommentInput(RequestBody):
 
 class CommentRead(BaseModel):
     id: int
+    version: int
     author_id: int | None
     username: str | None
     body: str
@@ -110,6 +111,7 @@ class ActivityRead(BaseModel):
 class WorkspaceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    version: int
     name: str
     role: Literal['owner', 'member']
 
@@ -123,6 +125,7 @@ class MemberRead(BaseModel):
 class ProjectRead(ProjectInput):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    version: int
     workspace_id: int
     created_at: datetime
 
@@ -134,6 +137,7 @@ class ProjectRead(ProjectInput):
 class IssueRead(IssueInput):
     model_config = ConfigDict(from_attributes=True)
     id: int
+    version: int
     project_id: int
     created_at: datetime
     updated_at: datetime

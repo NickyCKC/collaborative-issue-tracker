@@ -1,9 +1,9 @@
-export type Project = { id: number; workspace_id: number; name: string; description: string; created_at: string }
+export type Project = { id: number; version: number; workspace_id: number; name: string; description: string; created_at: string }
 export type Auth = { user: { id: number; username: string }; csrf_token: string; expires_at: string }
-export type Workspace = { id: number; name: string; role: 'owner' | 'member' }
+export type Workspace = { id: number; version: number; name: string; role: 'owner' | 'member' }
 export type Member = { user_id: number; username: string; role: 'owner' | 'member' }
 export type Issue = {
-  id: number; project_id: number; title: string; description: string
+  id: number; version: number; project_id: number; title: string; description: string
   status: 'todo' | 'in_progress' | 'done'; priority: 'low' | 'medium' | 'high'
   assignee_id: number | null; created_at: string; updated_at: string
 }
@@ -35,9 +35,16 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
 }
 
 export type Invitation = { id: number; username: string; expires_at: string; token?: string }
-export type Comment = { id: number; author_id: number | null; username: string | null; body: string; created_at: string; updated_at: string }
+export type Comment = { id: number; version: number; author_id: number | null; username: string | null; body: string; created_at: string; updated_at: string }
 export type Activity = { id: number; issue_number: number; username: string | null; action: string; details: Record<string, unknown>; created_at: string }
 export type Request = <T>(path: string, options?: RequestInit) => Promise<T>
 
 export type Page<T> = { items: T[]; next_before_id: number | null }
 export type IssuePage = Page<Issue> & { total: number; in_progress: number; done: number; through_id: number }
+
+export type CreationAttempt = { body: string; key: string } | null
+export function creationHeaders(attempt: { current: CreationAttempt }, body: string) {
+  if (!attempt.current || attempt.current.body !== body) attempt.current = { body, key: crypto.randomUUID() }
+  return { 'Idempotency-Key': attempt.current.key }
+}
+export function versionHeaders(version: number) { return { 'If-Match': `"${version}"` } }

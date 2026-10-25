@@ -2,7 +2,7 @@
 import pytest
 from alembic import command
 from alembic.config import Config
-from fastapi.testclient import TestClient
+from tests.client import AppClient as TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session

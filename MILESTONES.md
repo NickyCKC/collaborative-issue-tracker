@@ -11,7 +11,7 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **7. Complete issue management** — assignment, list/board views, status/priority changes, consistent views, and rejection of invalid assignees.
 - [x] **8. Add comments and activity history** — author permissions, discussion threads, and changes recorded atomically with their history.
 - [x] **9. Add search, filtering, and pagination** — correct scoped search, stable pages, and representative query measurements.
-- [ ] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
+- [x] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
 - [ ] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
 - [ ] **12. Prepare and deploy** — reproducible packaging, hosted environments, automated release checks, secure configuration, HTTPS, and monitoring.
 - [ ] **13. Verify reliability and performance** — documented simulated workload, response/error measurements, backup restoration, and release recovery.
@@ -98,4 +98,14 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Bound comment and activity loading with explicit older-entry controls.
 - [x] Record repeatable fictional query measurements and actual plans in docs/search-measurements.json.
 
-Milestones 10-11 are authorized and in progress. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.
+### 10 - conflicting edits and repeated requests
+
+- [x] Require versions for workspace/project/issue/comment edits and applicable deletes.
+- [x] Reject stale writes and preserve rejected drafts until an explicit reload.
+- [x] Increment versions on changes including removal-driven unassignment.
+- [x] Protect issue/comment creation with user-scoped durable retry keys for 24 hours.
+- [x] Reject changed payload/scope reuse, prevent resurrection after deletion, and roll back unused keys on failure.
+- [x] Test simultaneous stale edits and duplicate creates using independent PostgreSQL transactions.
+- [x] Verify headers, conflicts and replay through the real HTTP proxy; document limitations.
+
+Milestone 11 is authorized and in progress. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.

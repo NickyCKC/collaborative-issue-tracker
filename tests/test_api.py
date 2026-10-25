@@ -11,7 +11,7 @@ def create_project(client, name='Website launch'):
 
 def test_health_and_workspace(client):
     assert client.get('/api/health').json() == {'status': 'ok', 'database': 'postgresql'}
-    assert client.get(f'/api/workspaces/{client.workspace_id}').json() == {'id': client.workspace_id, 'name': 'Test workspace', 'role': 'owner'}
+    assert client.get(f'/api/workspaces/{client.workspace_id}').json() == {'id': client.workspace_id, 'name': 'Test workspace', 'role': 'owner', 'version': 1}
 
 
 def test_project_lifecycle(client):

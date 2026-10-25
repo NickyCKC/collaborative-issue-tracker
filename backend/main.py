@@ -5,10 +5,12 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.orm.exc import StaleDataError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from backend.access import Identifier, find_membership, find_project, find_issue
 from backend.activity import record_activity
+from backend.concurrency import IfMatch, IdempotencyKey, check_version, start_creation, finish_creation
 from backend.teams import router as team_router
 from backend.discussion import router as discussion_router
 from backend.auth import Authenticated, Database, router as auth_router
@@ -16,12 +18,17 @@ from backend.models import Issue, Membership, Project, User, Workspace
 from backend.schemas import IssueInput, IssueRead, IssuePage, MemberRead, ProjectInput, ProjectRead, WorkspaceInput, WorkspaceRead
 from backend.search import Search, issue_page
 
-app = FastAPI(title='Issue Tracker', version='0.3.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
+app = FastAPI(title='Issue Tracker', version='0.4.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 app.include_router(auth_router)
 app.include_router(team_router)
 app.include_router(discussion_router)
 ALLOWED_ORIGINS = set(os.getenv('APP_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000').split(','))
+
+
+@app.exception_handler(StaleDataError)
+async def stale_write(request: Request, error: StaleDataError):
+    return JSONResponse({'detail': 'This record changed. Reload the latest version before trying again.'}, status_code=412)
 
 
 @app.exception_handler(RequestValidationError)
@@ -56,7 +63,7 @@ def health(session: Database):
 @app.get('/api/workspaces', response_model=list[WorkspaceRead])
 def workspaces(auth: Authenticated, session: Database):
     rows = session.execute(select(Workspace, Membership.role).join(Membership).where(Membership.user_id == auth.user_id).order_by(Workspace.id))
-    return [WorkspaceRead(id=item.id, name=item.name, role=role) for item, role in rows]
+    return [WorkspaceRead(id=item.id, name=item.name, role=role, version=item.version) for item, role in rows]
 
 
 @app.post('/api/workspaces', response_model=WorkspaceRead, status_code=201)
@@ -66,23 +73,24 @@ def create_workspace(body: WorkspaceInput, auth: Authenticated, session: Databas
     session.flush()
     session.add(Membership(workspace_id=workspace.id, user_id=auth.user_id, role='owner'))
     session.commit()
-    return WorkspaceRead(id=workspace.id, name=workspace.name, role='owner')
+    return WorkspaceRead(id=workspace.id, name=workspace.name, role='owner', version=workspace.version)
 
 
 @app.get('/api/workspaces/{workspace_id}', response_model=WorkspaceRead)
 def workspace(workspace_id: Identifier, auth: Authenticated, session: Database):
     membership = find_membership(session, workspace_id, auth.user_id)
     item = session.get(Workspace, workspace_id)
-    return WorkspaceRead(id=item.id, name=item.name, role=membership.role)
+    return WorkspaceRead(id=item.id, name=item.name, role=membership.role, version=item.version)
 
 
 @app.put('/api/workspaces/{workspace_id}', response_model=WorkspaceRead)
-def update_workspace(workspace_id: Identifier, body: WorkspaceInput, auth: Authenticated, session: Database):
+def update_workspace(workspace_id: Identifier, body: WorkspaceInput, auth: Authenticated, session: Database, if_match: IfMatch = None):
     find_membership(session, workspace_id, auth.user_id, owner=True, lock=True)
     item = session.get(Workspace, workspace_id)
+    check_version(if_match, item)
     item.name = body.name
     session.commit()
-    return WorkspaceRead(id=item.id, name=item.name, role='owner')
+    return WorkspaceRead(id=item.id, name=item.name, role='owner', version=item.version)
 
 
 @app.get('/api/workspaces/{workspace_id}/members', response_model=list[MemberRead])
@@ -114,8 +122,9 @@ def project(project_id: Identifier, auth: Authenticated, session: Database):
 
 
 @app.put('/api/projects/{project_id}', response_model=ProjectRead)
-def update_project(project_id: Identifier, body: ProjectInput, auth: Authenticated, session: Database):
+def update_project(project_id: Identifier, body: ProjectInput, auth: Authenticated, session: Database, if_match: IfMatch = None):
     project = find_project(session, project_id, auth.user_id, owner=True)
+    check_version(if_match, project)
     project.name, project.description = body.name, body.description
     session.commit()
     session.refresh(project)
@@ -123,8 +132,10 @@ def update_project(project_id: Identifier, body: ProjectInput, auth: Authenticat
 
 
 @app.delete('/api/projects/{project_id}', status_code=204)
-def delete_project(project_id: Identifier, auth: Authenticated, session: Database):
-    session.delete(find_project(session, project_id, auth.user_id, owner=True))
+def delete_project(project_id: Identifier, auth: Authenticated, session: Database, if_match: IfMatch = None):
+    project = find_project(session, project_id, auth.user_id, owner=True)
+    check_version(if_match, project)
+    session.delete(project)
     try:
         session.commit()
     except IntegrityError:
@@ -140,12 +151,19 @@ def issues(project_id: Identifier, query: Search, auth: Authenticated, session: 
 
 
 @app.post('/api/projects/{project_id}/issues', response_model=IssueRead, status_code=201)
-def create_issue(project_id: Identifier, body: IssueInput, auth: Authenticated, session: Database):
+def create_issue(project_id: Identifier, body: IssueInput, auth: Authenticated, session: Database, idempotency_key: IdempotencyKey = None):
     project = find_project(session, project_id, auth.user_id, lock=True)
+    creation = start_creation(session, auth.user_id, idempotency_key, f'issue:{project_id}', body)
+    if creation.resource_id is not None:
+        existing = session.get(Issue, creation.resource_id, populate_existing=True)
+        if existing is None:
+            raise HTTPException(410, 'The record created by this request has been deleted.')
+        return existing
     validate_assignee(session, project.workspace_id, body.assignee_id)
     issue = Issue(project_id=project_id, **body.model_dump())
     session.add(issue)
     record_activity(session, issue, auth.user_id, 'issue_created', {'title': issue.title})
+    finish_creation(session, creation, issue.id)
     session.commit()
     session.refresh(issue)
     return issue
@@ -157,8 +175,9 @@ def issue(project_id: Identifier, issue_id: Identifier, auth: Authenticated, ses
 
 
 @app.put('/api/projects/{project_id}/issues/{issue_id}', response_model=IssueRead)
-def update_issue(project_id: Identifier, issue_id: Identifier, body: IssueInput, auth: Authenticated, session: Database):
+def update_issue(project_id: Identifier, issue_id: Identifier, body: IssueInput, auth: Authenticated, session: Database, if_match: IfMatch = None):
     issue = find_issue(session, project_id, issue_id, auth.user_id, lock=True)
+    check_version(if_match, issue)
     project = session.get(Project, project_id)
     validate_assignee(session, project.workspace_id, body.assignee_id)
     changes = {}
@@ -175,8 +194,9 @@ def update_issue(project_id: Identifier, issue_id: Identifier, body: IssueInput,
 
 
 @app.delete('/api/projects/{project_id}/issues/{issue_id}', status_code=204)
-def delete_issue(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database):
+def delete_issue(project_id: Identifier, issue_id: Identifier, auth: Authenticated, session: Database, if_match: IfMatch = None):
     issue = find_issue(session, project_id, issue_id, auth.user_id, lock=True)
+    check_version(if_match, issue)
     record_activity(session, issue, auth.user_id, 'issue_deleted', {'title': issue.title})
     session.delete(issue)
     session.commit()

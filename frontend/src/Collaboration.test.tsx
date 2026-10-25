@@ -14,7 +14,7 @@ test('owner creates a code once, revokes it, and confirms removal', async () => 
   })
   const changed = vi.fn()
   const user = userEvent.setup()
-  render(<Team workspace={{ id: 1, name: 'Team', role: 'owner' }} members={[{ user_id: 2, username: 'colleague', role: 'member' }]} request={calls as Request} onClose={() => {}} onChanged={changed} />)
+  render(<Team workspace={{ id: 1, version: 1, name: 'Team', role: 'owner' }} members={[{ user_id: 2, username: 'colleague', role: 'member' }]} request={calls as Request} onClose={() => {}} onChanged={changed} />)
   await user.type(screen.getByLabelText('Invite username'), 'colleague')
   await user.click(screen.getByRole('button', { name: 'Create invitation' }))
   expect(await screen.findByLabelText('Invitation code')).toHaveValue('a'.repeat(43))
@@ -34,23 +34,23 @@ test('last-owner errors remain visible and do not claim a membership change', as
   }) as Request
   const changed = vi.fn()
   const user = userEvent.setup()
-  render(<Team workspace={{ id: 1, name: 'Team', role: 'owner' }} members={[{ user_id: 1, username: 'owner', role: 'owner' }]} request={request} onClose={() => {}} onChanged={changed} />)
+  render(<Team workspace={{ id: 1, version: 1, name: 'Team', role: 'owner' }} members={[{ user_id: 1, username: 'owner', role: 'owner' }]} request={request} onClose={() => {}} onChanged={changed} />)
   await user.click(screen.getByRole('button', { name: 'Make member owner' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('retain at least one Owner')
   expect(changed).not.toHaveBeenCalled()
 })
 
 test('member directory offers no membership controls', () => {
-  render(<Team workspace={{ id: 1, name: 'Team', role: 'member' }} members={[{ user_id: 1, username: 'owner', role: 'owner' }]} request={vi.fn() as Request} onClose={() => {}} onChanged={() => {}} />)
+  render(<Team workspace={{ id: 1, version: 1, name: 'Team', role: 'member' }} members={[{ user_id: 1, username: 'owner', role: 'owner' }]} request={vi.fn() as Request} onClose={() => {}} onChanged={() => {}} />)
   expect(screen.queryByLabelText('Invite username')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Make member owner' })).not.toBeInTheDocument()
 })
 
 test('comments support author edits, confirmed deletion, history and literal text', async () => {
-  let comments: Comment[] = [{ id: 1, author_id: 2, username: 'other', body: 'Other note', created_at: '2026-01-01', updated_at: '2026-01-01' }]
+  let comments: Comment[] = [{ id: 1, version: 1, author_id: 2, username: 'other', body: 'Other note', created_at: '2026-01-01', updated_at: '2026-01-01' }]
   const request = vi.fn(async (path: string, options?: RequestInit) => {
     if (path.endsWith('/activity')) return { items: [{ id: 1, issue_number: 7, username: 'owner', action: 'issue_created', details: { title: 'Work' }, created_at: '2026-01-01' }], next_before_id: null }
-    if (options?.method === 'POST') comments.push({ id: 2, author_id: 1, username: 'owner', body: JSON.parse(String(options.body)).body, created_at: '2026-01-01', updated_at: '2026-01-01' })
+    if (options?.method === 'POST') comments.push({ id: 2, version: 1, author_id: 1, username: 'owner', body: JSON.parse(String(options.body)).body, created_at: '2026-01-01', updated_at: '2026-01-01' })
     if (options?.method === 'PUT') comments[1].body = JSON.parse(String(options.body)).body
     if (options?.method === 'DELETE') comments = comments.filter(comment => comment.id !== 2)
     return { items: comments.map(comment => ({ ...comment })), next_before_id: null }

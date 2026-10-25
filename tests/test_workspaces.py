@@ -1,5 +1,5 @@
 import pytest
-from fastapi.testclient import TestClient
+from tests.client import AppClient as TestClient
 from sqlalchemy import select
 
 from backend.main import app
@@ -17,7 +17,7 @@ def test_new_account_cannot_see_legacy_development_data(anonymous):
 def test_workspace_creation_assigns_owner_and_rename(client):
     path = f'/api/workspaces/{client.workspace_id}'
     assert client.workspace_id > 1  # legacy explicit ID cannot collide
-    assert client.get('/api/workspaces').json() == [{'id': client.workspace_id, 'name': 'Test workspace', 'role': 'owner'}]
+    assert client.get('/api/workspaces').json() == [{'id': client.workspace_id, 'name': 'Test workspace', 'role': 'owner', 'version': 1}]
     assert client.put(path, json={'name': 'Renamed'}).json()['name'] == 'Renamed'
     members = client.get(path + '/members').json()
     assert len(members) == 1 and members[0]['role'] == 'owner'

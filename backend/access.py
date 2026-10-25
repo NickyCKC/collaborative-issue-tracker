@@ -27,6 +27,10 @@ def find_project(session: Session, project_id: int, user_id: int, owner: bool = 
     if project is None:
         raise HTTPException(404, 'Project not found.')
     find_membership(session, project.workspace_id, user_id, owner, lock or owner)
+    # A deletion or edit may have committed while this request waited for the lock.
+    project = session.get(Project, project_id, populate_existing=True)
+    if project is None:
+        raise HTTPException(404, 'Project not found.')
     return project
 
 

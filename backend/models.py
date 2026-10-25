@@ -13,6 +13,8 @@ class Workspace(Base):
     __tablename__ = 'workspaces'
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80))
+    version: Mapped[int] = mapped_column(default=1, server_default='1')
+    __mapper_args__ = {'version_id_col': version}
 
 
 class User(Base):
@@ -57,6 +59,8 @@ class Project(Base):
     workspace_id: Mapped[int] = mapped_column(ForeignKey('workspaces.id'), index=True)
     name: Mapped[str] = mapped_column(String(80))
     description: Mapped[str] = mapped_column(Text, default='')
+    version: Mapped[int] = mapped_column(default=1, server_default='1')
+    __mapper_args__ = {'version_id_col': version}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -75,6 +79,8 @@ class Issue(Base):
     status: Mapped[str] = mapped_column(String(20), default='todo')
     priority: Mapped[str] = mapped_column(String(10), default='medium')
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), index=True)
+    version: Mapped[int] = mapped_column(default=1, server_default='1')
+    __mapper_args__ = {'version_id_col': version}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -86,6 +92,8 @@ class Comment(Base):
     issue_id: Mapped[int] = mapped_column(ForeignKey('issues.id', ondelete='CASCADE'), index=True)
     author_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
     body: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(default=1, server_default='1')
+    __mapper_args__ = {'version_id_col': version}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -101,3 +109,13 @@ class Activity(Base):
     action: Mapped[str] = mapped_column(String(40))
     details: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CreationRequest(Base):
+    __tablename__ = 'creation_requests'
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    key_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(100))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    resource_id: Mapped[int] = mapped_column()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)

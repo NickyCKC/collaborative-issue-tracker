@@ -71,7 +71,7 @@ def accept_invitation(body: AcceptInvitation, auth: Authenticated, session: Data
         session.add(membership)
     item.accepted_at = datetime.now(timezone.utc)
     session.commit()
-    return WorkspaceRead(id=workspace.id, name=workspace.name, role=membership.role)
+    return WorkspaceRead(id=workspace.id, name=workspace.name, role=membership.role, version=workspace.version)
 
 
 @router.put('/workspaces/{workspace_id}/members/{user_id}')

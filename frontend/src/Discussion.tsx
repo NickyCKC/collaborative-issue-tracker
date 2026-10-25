@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import type { Activity, Comment, Request, Page } from './api'
+import { useEffect, useRef, useState } from 'react'
+import { ApiError, creationHeaders, versionHeaders } from './api'
+import type { CreationAttempt, Activity, Comment, Request, Page } from './api'
 
 export function History({ items }: { items: Activity[] }) {
   function detail(value: unknown): string {
@@ -15,6 +16,9 @@ export function History({ items }: { items: Activity[] }) {
 }
 
 export default function Discussion({ projectId, issueId, userId, request }: { projectId: number; issueId: number; userId: number; request: Request }) {
+  const attempt = useRef<CreationAttempt>(null)
+  const [editingVersion, setEditingVersion] = useState(1)
+  const [conflict, setConflict] = useState<number | null>(null)
   const base = `/projects/${projectId}/issues/${issueId}`
   const [comments, setComments] = useState<Comment[]>([])
   const [history, setHistory] = useState<Activity[]>([])
@@ -47,17 +51,27 @@ export default function Discussion({ projectId, issueId, userId, request }: { pr
     finally { setBusy(false) }
   }
   async function save(method: string, id?: number) {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setConflict(null)
     try {
-      await request(`${base}/comments${id ? `/${id}` : ''}`, { method, ...(method === 'DELETE' ? {} : { body: JSON.stringify({ body }) }) })
-      if (method !== 'DELETE') { setBody(''); setEditing(null) }
+      const payload = JSON.stringify({ body })
+      const headers = method === 'POST' ? creationHeaders(attempt, payload) : versionHeaders(method === 'PUT' ? editingVersion : comments.find(comment => comment.id === id)!.version)
+      await request(`${base}/comments${id ? `/${id}` : ''}`, { method, headers, ...(method === 'DELETE' ? {} : { body: payload }) })
+      if (method !== 'DELETE') { setBody(''); setEditing(null); attempt.current = null }
       setRemoving(null); await load()
-    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save comment.') }
+    } catch (error) { setError(error instanceof Error ? error.message : 'Unable to save comment.'); if (error instanceof ApiError && error.status === 412 && id) setConflict(id) }
     finally { setBusy(false) }
   }
   return <section className="discussion"><h3>Comments</h3>{loading && <p>Loading discussion…</p>}{error && <p role="alert" className="error">{error} <button className="button secondary" onClick={() => load().then(() => setError('')).catch(error => setError(error.message))}>Retry discussion</button></p>}
+    {conflict && <button className="button secondary" disabled={busy} onClick={async () => {
+      setBusy(true); try {
+        const latest = await request<Comment>(`${base}/comments/${conflict}`)
+        setComments(items => items.map(item => item.id === latest.id ? latest : item))
+        if (editing === latest.id) { setBody(latest.body); setEditingVersion(latest.version) }
+        setConflict(null); setError(''); setRemoving(null)
+      } catch (error) { setError(error instanceof Error ? error.message : 'Unable to reload comment.') } finally { setBusy(false) }
+    }}>Reload latest comment{editing ? ' (discard draft)' : ''}</button>}
     <ul className="comment-list">{comments.map(comment => <li key={comment.id}><strong>{comment.username ?? 'Deleted account'}</strong><time>{new Date(comment.updated_at).toLocaleString()}</time><p>{comment.body}</p>
-      {comment.author_id === userId && <div className="workspace-buttons"><button className="text-button" disabled={busy} onClick={() => { setEditing(comment.id); setBody(comment.body) }}>Edit comment {comment.id}</button>
+      {comment.author_id === userId && <div className="workspace-buttons"><button className="text-button" disabled={busy} onClick={() => { setEditing(comment.id); setEditingVersion(comment.version); setBody(comment.body); setConflict(null) }}>Edit comment {comment.id}</button>
         {removing === comment.id ? <><button className="button danger" disabled={busy} onClick={() => save('DELETE', comment.id)}>Confirm delete comment</button><button className="button secondary" onClick={() => setRemoving(null)}>Keep comment</button></> : <button className="text-button" disabled={busy} onClick={() => setRemoving(comment.id)}>Delete comment {comment.id}</button>}</div>}
     </li>)}</ul>
     {commentCursor && <button className="button secondary" disabled={busy} onClick={() => older('comments')}>Load older comments</button>}
