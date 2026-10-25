@@ -19,7 +19,7 @@ Issue editors provide an assignee selector. List and board derive from the same 
 - TypeScript/production build, dependency checks, and schema drift check pass. npm audit reports zero known vulnerabilities at verification time.
 - `python -m scripts.http_check` passes through the actual Vite proxy, FastAPI process and PostgreSQL: registration, invitations/replay, assignment, comment permissions/edit/delete/history, removal/unassignment, last-owner protection, issue/project deletion and sign-out. It uses fictional temporary records and cleans up its own IDs.
 - Migration 003 is applied. Comparison with the pre-migration database snapshot preserved all 13 original rows across the six existing tables; the one original issue has an imported event. No original rows were changed by verification.
-- Hosted verification: pending final commit.
+- Hosted verification: [GitHub Actions run 40169210413](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40169210413) passed for implementation commit `e2bfec8cc64f1b3851c8ce67e68c519f6863583d`. Its fresh Ubuntu checkout and PostgreSQL 18 service passed migration 001 through 003, schema comparison, dependency validation, all 93 backend tests, clean npm installation, all 25 interface tests and the production build.
 
 The upstream Starlette test-client adapter still emits its documented deprecation warning. Live browser visual inspection and browser end-to-end checks are not claimed. General stale-edit conflict detection, request deduplication, search/pagination, live synchronization, background delivery and deployment remain later milestones. Current loading is intentionally unpaginated. This is application history, not a tamper-proof audit log. Keep services local and the repository private.
 

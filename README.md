@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1-8 complete locally**. Invitations, member/role management, assignment, list/board views, comments and issue activity history are implemented. Verification evidence is in [collaboration delivery](docs/collaboration.md); final hosted checks are pending. Live browser visual QA remains unverified. Stop here for the walkthrough before milestone 9. See [MILESTONES.md](MILESTONES.md) and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
+**Current stage:** milestones **1-8 complete**. Invitations, member/role management, assignment, list/board views, comments and issue activity history are implemented. Verification evidence is in [collaboration delivery](docs/collaboration.md); local and hosted checks pass (93 backend tests, 25 interface tests and the production build). Live browser visual QA remains unverified. Stop here for the walkthrough before milestone 9. See [MILESTONES.md](MILESTONES.md) and the [accounts/workspaces walkthrough](docs/accounts-and-workspaces.md).
 
 ## What works
 

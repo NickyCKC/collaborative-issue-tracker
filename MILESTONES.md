@@ -87,5 +87,6 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Retain deleted-issue activity and mark earlier issues as imported.
 - [x] Verify plain-text rendering, confirmations and failed-save input retention.
 - [x] Preserve existing data; record checks and limits in [collaboration delivery](docs/collaboration.md).
+- [x] Push the implementation to the private repository and pass clean-checkout hosted checks.
 
 Stop here for the walkthrough. No feature in milestones 9–14 is complete merely because a placeholder or plan exists. Live browser visual QA is still unverified; current UI evidence is interaction tests in jsdom and actual HTTP checks.
