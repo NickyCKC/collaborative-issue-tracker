@@ -85,7 +85,8 @@ Current limitations also include explicit refreshes rather than live synchroniza
 
 ## Resume wording supported by the current implementation
 
-**Collaborative Issue Tracker — React, TypeScript, Python, FastAPI, PostgreSQL**  
+**Collaborative Issue Tracker — React, TypeScript, Python, FastAPI, PostgreSQL**
+
 Full-stack project; local implementation complete through milestone 11, deployment pending.
 
 - Built a collaborative issue tracker with private workspaces, API-enforced Owner/Member permissions, expiring invitations, issue assignment, board views, comments, search and pagination.
