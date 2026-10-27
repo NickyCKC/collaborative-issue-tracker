@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1-11 complete**, with release preparation, reliability verification and browser polish implemented for milestones 12-14. Local checks pass **143 backend tests, 34 interface tests and five real-browser workflows**. Public hosting remains pending, must stay free, and is not required for local use. See [operations and remaining deployment gates](docs/operations.md), [architecture and demo walkthrough](docs/architecture.md), and the [milestone checklist](MILESTONES.md). Updated clean-checkout/container checks must pass before release packaging is considered verified.
+**Current stage:** milestones **1-11 and 13-14 complete**. Milestone 12 release packaging/security/monitoring are verified; public hosting remains pending and must stay free. Local and clean-checkout GitHub checks pass **143 backend tests, 34 interface tests and five real-browser workflows**, plus HTTPS workload/restore checks and the actual non-root Docker release. See [operations and remaining deployment gates](docs/operations.md), [architecture and demo walkthrough](docs/architecture.md), [CI evidence](docs/ci-verification.json), and the [milestone checklist](MILESTONES.md).
 
 ## What works
 

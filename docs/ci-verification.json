@@ -1,0 +1,136 @@
+{
+  "run_url": "https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40537239172",
+  "tested_commit": "08cffbb9316da908809cef5cfca6f316a9d473c0",
+  "conclusion": "success",
+  "environment": "GitHub ubuntu-24.04 runner; PostgreSQL 18 service; Python 3.13; Node 22; isolated fictional databases",
+  "tests": {
+    "backend_passed": 143,
+    "interface_passed": 34,
+    "browser_passed": 5,
+    "browser_unexpected": 0,
+    "browser_flaky": 0
+  },
+  "release": {
+    "recorded_at": "2026-10-27T16:06:01.521577+00:00",
+    "conditions": {
+      "protocol": "Verified local HTTPS with secure cookies and production middleware",
+      "clients": 4,
+      "requests_per_client": 50,
+      "generated_issues": 10000,
+      "fixture_issues": 31,
+      "percentile_method": "nearest-rank",
+      "worker_poll_seconds": 0.1,
+      "database": "Local PostgreSQL; isolated fictional databases; TLS terminates in Uvicorn for this check",
+      "limits": "One machine, warm authenticated sessions and keep-alive connections; not a production capacity or availability guarantee"
+    },
+    "total": {
+      "requests": 200,
+      "unexpected_statuses": 0,
+      "p50_ms": 46.34,
+      "p95_ms": 73.9,
+      "p99_ms": 441.61,
+      "maximum_ms": 504.71
+    },
+    "cases": {
+      "comment_create": {
+        "requests": 28,
+        "unexpected_statuses": 0,
+        "p50_ms": 58.08,
+        "p95_ms": 441.61,
+        "p99_ms": 493.14,
+        "maximum_ms": 493.14
+      },
+      "filtered_page": {
+        "requests": 24,
+        "unexpected_statuses": 0,
+        "p50_ms": 46.47,
+        "p95_ms": 56.82,
+        "p99_ms": 61.08,
+        "maximum_ms": 61.08
+      },
+      "issue_create": {
+        "requests": 28,
+        "unexpected_statuses": 0,
+        "p50_ms": 50.53,
+        "p95_ms": 415.19,
+        "p99_ms": 504.71,
+        "maximum_ms": 504.71
+      },
+      "issue_page": {
+        "requests": 120,
+        "unexpected_statuses": 0,
+        "p50_ms": 44.42,
+        "p95_ms": 57.08,
+        "p99_ms": 73.97,
+        "maximum_ms": 79.17
+      }
+    },
+    "recovery": {
+      "backup_bytes": 118899,
+      "raw_table_and_sequence_fingerprints_match": true,
+      "verified_tables": [
+        "activities",
+        "alembic_version",
+        "auth_attempts",
+        "comments",
+        "creation_requests",
+        "invitations",
+        "issues",
+        "login_sessions",
+        "memberships",
+        "notification_jobs",
+        "notifications",
+        "projects",
+        "sequences",
+        "service_heartbeats",
+        "users",
+        "workspaces"
+      ],
+      "old_sessions_and_codes_revoked": true,
+      "restart_preserved_session_and_retry_key": true,
+      "invalid_release_rejected": true,
+      "pending_job_delivered_once_after_restore": true,
+      "fresh_insert_after_restore": true
+    }
+  },
+  "browser": {
+    "recorded_at": "2026-10-27T16:06:38.845938+00:00",
+    "browser": "Playwright: bundled Chromium on linux",
+    "frontend": "Compiled production assets; isolated local HTTP development-cookie profile",
+    "counts": {
+      "startTime": "2026-10-27T16:06:21.874Z",
+      "duration": 16552.950999999997,
+      "expected": 5,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "checks": [
+      "registration/recovery",
+      "pagination/filters/board",
+      "competing edits",
+      "comments/notifications/delivery",
+      "WCAG 2 A/AA and 2.1 AA axe checks",
+      "responsive overflow",
+      "keyboard dialog focus"
+    ],
+    "screenshots": [
+      "desktop.png",
+      "mobile.png",
+      "mobile-board.png"
+    ],
+    "limits": "Automated checks and reviewed screenshots do not establish complete accessibility conformance. Public HTTPS deployment is a separate gate."
+  },
+  "container": {
+    "image": "tracker:check",
+    "uid": "10001",
+    "fresh_migrations": true,
+    "compiled_frontend_served": true,
+    "verified_local_https": true,
+    "secure_cookies": true,
+    "csrf_workspace_invitation_flow": true,
+    "separate_packaged_worker_delivered": true,
+    "limits": "CI host network and a test CA; not a public cloud deployment."
+  },
+  "limits": "Clean-checkout CI and test-CA HTTPS on a single runner. This is not a public hosted application, production capacity measurement or accessibility certification."
+}

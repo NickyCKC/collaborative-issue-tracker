@@ -14,8 +14,8 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] **10. Handle competing and repeated requests** — version-based conflict detection and duplicate protection for selected operations; tested concurrent/retried requests.
 - [x] **11. Add background notifications** — persistent notification jobs, worker recovery, bounded retries, and observable failed delivery.
 - [ ] **12. Prepare and deploy** — reproducible packaging, hosted environments, automated release checks, secure configuration, HTTPS, and monitoring.
-- [ ] **13. Verify reliability and performance** — documented simulated workload, response/error measurements, backup restoration, and release recovery.
-- [ ] **14. Polish and demonstrate** — responsive/accessibility checks, browser end-to-end checks, fictional demo workspace, architecture guide, and clean-setup walkthrough.
+- [x] **13. Verify reliability and performance** — documented simulated workload, response/error measurements, backup restoration, and release recovery, verified locally and in clean-checkout CI.
+- [x] **14. Polish and demonstrate** — responsive/accessibility checks, browser end-to-end checks, fictional demo workspace, architecture guide, and clean-setup walkthrough, verified locally and in CI within the documented scope.
 
 ## Current milestone acceptance
 
@@ -126,7 +126,7 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Add production configuration gates, shared authentication limits, one-use recovery codes, body limits and browser security headers.
 - [x] Verify local production HTTPS, secure cookies, sanitized errors and readiness/worker heartbeat signals.
 - [x] Prepare a free-only hosting manifest and document its sleep/notification limitations.
-- [ ] Observe updated clean-checkout CI and the actual release-container check passing.
+- [x] Observe updated clean-checkout CI and the actual release-container check passing.
 - [ ] Obtain hosting access with no payment methods or chargeable overages; deploy isolated hosted environments.
 - [ ] Verify actual public HTTPS, proxy/client identity, permissions/recovery, monitoring and worker delivery; record URL and commit.
 
@@ -137,7 +137,7 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Back up and restore all tables/sequences into a fresh database; compare fingerprints.
 - [x] Revoke restored sessions/codes, verify pending delivery occurs once, and confirm fresh inserts work.
 - [x] Document safe backup/release recovery steps and limits; no cloud capacity or recovery-time guarantee.
-- [ ] Confirm the same recovery checks from the clean-checkout CI environment.
+- [x] Confirm the same recovery checks from the clean-checkout CI environment.
 
 ### 14 - polish and demonstrate
 
@@ -145,6 +145,6 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Review desktop and 390px screenshots; fix observed contrast and dialog-focus defects.
 - [x] Run axe scans on selected login/recovery/desktop/narrow-board states with zero reported violations; document limited scope.
 - [x] Provide an atomic fictional demo seed, architecture guide and Windows clean-setup/demo walkthrough.
-- [ ] Confirm real-browser checks in clean-checkout CI.
+- [x] Confirm real-browser checks in clean-checkout CI.
 
-Milestones 12-14 have local implementation and evidence in [operations](docs/operations.md), [architecture](docs/architecture.md), [release measurements](docs/release-verification.json) and [browser evidence](docs/browser-verification.json). Completion checkboxes remain open until the stated outstanding gates pass. No paid service or public deployment is claimed.
+Milestones 13-14 are complete. Milestone 12 release preparation is verified, including the actual container, in [CI run 40537239172](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40537239172) at commit `08cffbb`. Public hosted environments and public HTTPS/proxy checks remain open. See [operations](docs/operations.md), [architecture](docs/architecture.md), [release measurements](docs/release-verification.json), [browser evidence](docs/browser-verification.json) and [CI evidence](docs/ci-verification.json). No paid service or public deployment is claimed.

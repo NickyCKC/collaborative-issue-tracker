@@ -1,6 +1,6 @@
 # Collaborative Issue Tracker
 
-Status reviewed: October 28, 2026 (Singapore). Milestones 1-11 are complete. Local release preparation, reliability verification and browser polish for 12-14 are implemented; updated CI/container checks and public free hosting remain outstanding. The application runs locally, and the repository is private. No public deployment or paid service is claimed.
+Status reviewed: October 28, 2026 (Singapore). Milestones 1-11 and 13-14 are complete. Milestone 12 release preparation is verified locally and in clean-checkout/container CI; public free hosting remains outstanding. The application runs locally, and the repository is private. No public deployment or paid service is claimed.
 
 ## Project description
 
@@ -79,9 +79,9 @@ Release work adds a non-root Docker package, same-origin compiled frontend, expl
 
 | Milestone | Yet to implement or finish |
 | --- | --- |
-| **12. Prepare and deploy** | Observe clean-checkout/container checks, obtain free-only hosting access and deploy/verify real hosted HTTPS environments. Packaging, local production gates and monitoring are implemented. |
-| **13. Verify reliability and performance** | Confirm local workload/recovery checks in clean-checkout CI; local measurements and restoration are recorded. No cloud SLA/capacity claim. |
-| **14. Polish and demonstrate** | Confirm real-browser checks in clean-checkout CI; local browser/visual checks, fictional demo, architecture and walkthrough are implemented. |
+| **12. Prepare and deploy** | Obtain free-only hosting access and deploy/verify real hosted HTTPS environments. Packaging, production gates and monitoring pass local and container CI checks. |
+| **13. Verify reliability and performance** | Complete: workload/recovery checks pass locally and in clean-checkout CI. No cloud SLA/capacity claim. |
+| **14. Polish and demonstrate** | Complete within recorded scope: browser checks pass locally and in CI; visual review, fictional demo, architecture and walkthrough are available. |
 
 Current limitations also include explicit refreshes rather than live synchronization, in-app notifications rather than email/push delivery, and no production usage, availability or throughput claim. Those are current boundaries, not promises that every omitted feature will be added in milestones 12-14.
 
@@ -93,7 +93,7 @@ Full-stack project with locally verified release/recovery and browser workflows;
 
 - Built a collaborative issue tracker with private workspaces, API-enforced Owner/Member permissions, expiring invitations, issue assignment, board views, comments, search and pagination.
 - Implemented version-based edit conflict detection, 24-hour retry-key protection for issue/comment creation, and transactional activity history to protect shared updates.
-- Developed a PostgreSQL-backed notification worker with bounded retries and crash recovery; verified the current local application with 143 backend tests, 34 interface tests and five real-browser workflows.
+- Developed a PostgreSQL-backed notification worker with bounded retries and crash recovery; verified the application locally and in clean-checkout CI with 143 backend tests, 34 interface tests, five real-browser workflows and a real container/backup restoration check.
 
 These bullets describe implemented work. Do not add deployment, real-user adoption, production latency, business impact or reliability claims until those have been established and recorded. Update this summary as later milestones are completed.
 
