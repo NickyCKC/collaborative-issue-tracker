@@ -1,5 +1,5 @@
 export type Project = { id: number; version: number; workspace_id: number; name: string; description: string; created_at: string }
-export type Auth = { user: { id: number; username: string }; csrf_token: string; expires_at: string }
+export type Auth = { user: { id: number; username: string }; csrf_token: string; expires_at: string; recovery_code?: string }
 export type Workspace = { id: number; version: number; name: string; role: 'owner' | 'member' }
 export type Member = { user_id: number; username: string; role: 'owner' | 'member' }
 export type Issue = {

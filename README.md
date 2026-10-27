@@ -2,7 +2,7 @@
 
 A focused application for organizing projects and issues. Built with React, TypeScript, FastAPI, and PostgreSQL.
 
-**Current stage:** milestones **1-11 complete**. Search/filters/pages, versioned edits, retry-safe issue/comment creation and a background in-app notification worker are available locally. Local and clean-checkout hosted checks pass 129 backend tests, 34 interface tests, migrations and the production build. See [milestones 9-11 delivery and walkthrough](docs/search-concurrency-notifications.md) for behavior, commands and limits. Live browser visual QA remains unverified. Stop before milestone 12 and deployment.
+**Current stage:** milestones **1-11 complete**, with release preparation, reliability verification and browser polish implemented for milestones 12-14. Local checks pass **143 backend tests, 34 interface tests and five real-browser workflows**. Public hosting remains pending, must stay free, and is not required for local use. See [operations and remaining deployment gates](docs/operations.md), [architecture and demo walkthrough](docs/architecture.md), and the [milestone checklist](MILESTONES.md). Updated clean-checkout/container checks must pass before release packaging is considered verified.
 
 ## What works
 
@@ -30,7 +30,7 @@ A focused application for organizing projects and issues. Built with React, Type
 - Show loading, empty, retry, and save-error states. Failed saves preserve entered text.
 - Display UTC-backed timestamps in the viewer's local time.
 
-Keep all services bound to `127.0.0.1`; do not publish this stage. Public registration-abuse protection and self-service account recovery are not implemented. The repository remains private.
+Registration now provides a one-use recovery code; save it privately. Existing accounts can generate a code after confirming their password. Recovery revokes older sessions and replaces the code. Production authentication limits, secure configuration, request limits and monitoring are implemented. Keep development services bound to `127.0.0.1`; public exposure still requires the hosting checks in [operations](docs/operations.md). The repository remains private.
 
 ## Windows setup
 
@@ -76,7 +76,7 @@ A **migration** is a versioned database change. Apply migrations before starting
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Expected: migration version `006 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. Stop the old API before applying new migrations and restart it afterward. Migration 003 marks earlier issues as imported; 004 adds the search index, 005 adds versions/retry metadata, and 006 adds notification tables. Existing application rows are retained.
+Expected: migration version `007 (head)`, followed by Uvicorn listening on `http://127.0.0.1:8000`. Leave the terminal open. Repeating `upgrade head` is safe; it does not recreate your data. Stop the old API before applying new migrations and restart it afterward. Migration 003 marks earlier issues as imported; 004 adds the search index, 005 adds versions/retry metadata, 006 adds notification tables, and 007 adds recovery codes, authentication counters and worker heartbeats. Existing application rows are retained.
 
 ### 4. Start the interface (terminal C)
 

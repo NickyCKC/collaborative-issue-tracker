@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.database import get_engine
 from backend.models import Activity, Comment, Issue, Membership, Notification, NotificationJob, Workspace
+from backend.monitoring import heartbeat
 
 MAX_ATTEMPTS = 5
 
@@ -75,11 +76,15 @@ def main():
     if not 0.1 <= args.poll_seconds <= 60:
         parser.error('--poll-seconds must be between 0.1 and 60.')
     engine = get_engine()
+    last_heartbeat = 0
     if not args.once and not args.drain:
         print(f'Notification worker started; polling every {args.poll_seconds:g} second(s). Press Ctrl+C to stop.', flush=True)
     try:
         while True:
             try:
+                if not args.once and not args.drain and time.monotonic() - last_heartbeat >= 10:
+                    heartbeat(engine)
+                    last_heartbeat = time.monotonic()
                 processed = run_once(engine)
             except SQLAlchemyError:
                 if args.once or args.drain:

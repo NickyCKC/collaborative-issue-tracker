@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react'
 import { ApiError } from './api'
 
 type Props = {
@@ -7,7 +7,7 @@ type Props = {
   onClose: () => void; onSubmit: (data: FormData) => Promise<void>; onReload?: () => Promise<void>
 }
 
-// Native dialog supplies keyboard focus containment and returns focus on close.
+// Native modality plus explicit keyboard cycling and focus restoration.
 export default function Editor({ title, children, submitLabel, destructive, afterForm, onClose, onSubmit, onReload }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [saving, setSaving] = useState(false)
@@ -15,8 +15,9 @@ export default function Editor({ title, children, submitLabel, destructive, afte
   const [conflict, setConflict] = useState(false)
   useEffect(() => {
     const element = dialog.current!
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
     element.showModal()
-    return () => element.close()
+    return () => { element.close(); if (previous?.isConnected) previous.focus() }
   }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +35,16 @@ export default function Editor({ title, children, submitLabel, destructive, afte
     finally { setSaving(false) }
   }
 
-  return <dialog ref={dialog} aria-labelledby="editor-title" onCancel={event => { event.preventDefault(); if (!saving) onClose() }}>
+  function keepFocus(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab') return
+    const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, textarea, select, a[href], [tabindex]'))
+      .filter(element => element.tabIndex >= 0 && !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0)
+    const first = controls[0], last = controls.at(-1)
+    if (event.shiftKey && document.activeElement === first && last) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last && first) { event.preventDefault(); first.focus() }
+  }
+
+  return <dialog ref={dialog} aria-labelledby="editor-title" onKeyDown={keepFocus} onCancel={event => { event.preventDefault(); if (!saving) onClose() }}>
     <form onSubmit={submit}>
       <header className="dialog-heading"><h2 id="editor-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" disabled={saving} onClick={onClose}>×</button></header>
       <fieldset disabled={saving}>

@@ -1,5 +1,9 @@
 """Workspace-scoped API. Membership is checked before project/issue access."""
 import os
+import json
+import logging
+import time
+import uuid
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -7,6 +11,11 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm.exc import StaleDataError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.staticfiles import StaticFiles
+from backend.settings import settings
+from backend.request_limit import RequestLimitMiddleware
+from backend.monitoring import router as health_router
+from backend.database import ROOT
 
 from backend.access import Identifier, find_membership, find_project, find_issue
 from backend.activity import record_activity
@@ -19,13 +28,22 @@ from backend.schemas import IssueInput, IssueRead, IssuePage, MemberRead, Projec
 from backend.search import Search, issue_page
 from backend.notifications import router as notification_router
 
-app = FastAPI(title='Issue Tracker', version='0.4.0', docs_url='/api/docs', openapi_url='/api/openapi.json')
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
+app = FastAPI(title='Issue Tracker', version='0.5.0', docs_url=None if settings.production else '/api/docs', openapi_url=None if settings.production else '/api/openapi.json')
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
 app.include_router(auth_router)
 app.include_router(team_router)
 app.include_router(discussion_router)
 app.include_router(notification_router)
-ALLOWED_ORIGINS = set(os.getenv('APP_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000').split(','))
+app.include_router(health_router)
+app.add_middleware(RequestLimitMiddleware)
+ALLOWED_ORIGINS = {settings.origin} if settings.production else set(os.getenv('APP_ORIGINS', 'http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:8000,http://localhost:8000').split(','))
+request_log = logging.getLogger('tracker.requests')
+if settings.production and not request_log.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter('%(message)s'))
+    request_log.addHandler(handler)
+    request_log.setLevel(logging.INFO)
+    request_log.propagate = False
 
 
 @app.exception_handler(StaleDataError)
@@ -42,14 +60,35 @@ async def validation_error(request: Request, error: RequestValidationError):
 
 @app.middleware('http')
 async def protect_requests(request: Request, call_next):
-    if request.url.path.startswith('/api/') and request.method not in {'GET', 'HEAD', 'OPTIONS'}:
-        origin = request.headers.get('origin')
-        if (origin is not None and origin not in ALLOWED_ORIGINS) or request.headers.get('sec-fetch-site') == 'cross-site':
-            return JSONResponse({'detail': 'Request origin is not allowed.'}, status_code=403)
-    response = await call_next(request)
+    started, request_id = time.perf_counter(), uuid.uuid4().hex
+    origin = request.headers.get('origin')
+    write = request.method not in {'GET', 'HEAD', 'OPTIONS'}
+    if request.url.path.startswith('/api/') and write and ((origin is not None and origin not in ALLOWED_ORIGINS) or request.headers.get('sec-fetch-site') == 'cross-site'):
+        response = JSONResponse({'detail': 'Request origin is not allowed.'}, status_code=403)
+    else:
+        try:
+            response = await call_next(request)
+        except Exception:
+            if not settings.production:
+                raise
+            response = JSONResponse({'detail': 'Request failed. Try again or contact the operator with the request ID.'}, status_code=500)
+    response.headers['X-Request-ID'] = request_id
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Referrer-Policy'] = 'same-origin'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
     if request.url.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store'
-        response.headers['X-Content-Type-Options'] = 'nosniff'
+    elif request.url.path.startswith('/assets/'):
+        response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+    else:
+        response.headers['Cache-Control'] = 'no-cache'
+    if settings.production:
+        response.headers['Strict-Transport-Security'] = 'max-age=31536000'
+        response.headers['Content-Security-Policy'] = "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        request_log.info(json.dumps(dict(request_id=request_id, method=request.method,
+            route=getattr(request.scope.get('route'), 'path', '/unmatched'), status=response.status_code,
+            duration_ms=round((time.perf_counter()-started)*1000, 2))))
     return response
 
 
@@ -208,3 +247,9 @@ def delete_issue(project_id: Identifier, issue_id: Identifier, auth: Authenticat
 def validate_assignee(session, workspace_id, user_id):
     if user_id is not None and session.get(Membership, (workspace_id, user_id), populate_existing=True) is None:
         raise HTTPException(422, 'Assignee must be a current member of this workspace.')
+
+
+# In a release, FastAPI serves the compiled UI from the same HTTPS origin.
+# Local Vite development continues to use its existing /api proxy.
+if (ROOT / 'frontend' / 'dist').is_dir():
+    app.mount('/', StaticFiles(directory=ROOT / 'frontend' / 'dist', html=True), name='frontend')

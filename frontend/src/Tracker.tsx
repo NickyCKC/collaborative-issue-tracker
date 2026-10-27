@@ -5,13 +5,14 @@ import Editor from './Editor'
 import Team from './Team'
 import Discussion, { History } from './Discussion'
 import Notifications, { Delivery } from './Notifications'
+import Recovery from './Recovery'
 import type { Activity, IssuePage, Page, CreationAttempt } from './api'
 
 const statusLabels = { todo: 'To do', in_progress: 'In progress', done: 'Done' }
 type Modal = { kind: 'project'; project?: Project } | { kind: 'issue'; issue?: Issue }
   | { kind: 'delete-project'; project: Project } | { kind: 'delete-issue'; issue: Issue }
   | { kind: 'workspace'; workspace?: Workspace } | { kind: 'members' } | { kind: 'join' } | { kind: 'activity' }
-  | { kind: 'notifications' } | { kind: 'delivery' }
+  | { kind: 'notifications' } | { kind: 'delivery' } | { kind: 'recovery' }
 
 function message(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
@@ -223,7 +224,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
             onClick={() => { setProjectId(item.id); setNotice(''); setError('') }}><span className="project-icon">◇</span><span>{item.name}</span></button>)}
         {!loadingProjects && !projects.length && <p className="muted small">Your projects will appear here.</p>}
       </nav>
-      <div className="account-controls"><span>Signed in as <strong>{auth.user.username}</strong></span><button className="button secondary" disabled={loggingOut} onClick={logout}>{loggingOut ? 'Signing out…' : 'Sign out'}</button></div>
+      <div className="account-controls"><button className="text-button" onClick={() => setModal({ kind: 'recovery' })}>Recovery code</button><span>Signed in as <strong>{auth.user.username}</strong></span><button className="button secondary" disabled={loggingOut} onClick={logout}>{loggingOut ? 'Signing out…' : 'Sign out'}</button></div>
     </aside>
 
     <main>
@@ -275,6 +276,7 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
       </div>
     </main>
 
+    {modal?.kind === 'recovery' && <Recovery request={request} onClose={() => setModal(null)} />}
     {modal?.kind === 'notifications' && <Notifications request={request} onClose={() => setModal(null)} onOpen={async item => {
       if (!item.project_id || !item.issue_id) return
       const issue = await request<Issue>(`/projects/${item.project_id}/issues/${item.issue_id}`)

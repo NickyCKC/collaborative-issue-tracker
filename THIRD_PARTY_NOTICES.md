@@ -8,6 +8,8 @@ Application source is original. No complete issue-tracker template or external a
 | TypeScript | Type checking | Apache-2.0; https://github.com/microsoft/TypeScript |
 | Vite | Development server/build | MIT; https://github.com/vitejs/vite |
 | Vitest / Testing Library / jsdom | Interface verification | MIT; original notices remain in packages |
+| Playwright / @playwright/test | Real-browser verification | Apache-2.0; https://github.com/microsoft/playwright; installed LICENSE/NOTICE files retained |
+| axe-core / @axe-core/playwright | Selected accessibility scans | MPL-2.0; https://github.com/dequelabs/axe-core and https://github.com/dequelabs/axe-core-npm; installed licenses retained, source unmodified |
 | FastAPI | API | MIT; https://github.com/fastapi/fastapi |
 | Uvicorn | HTTP server | BSD-3-Clause; https://github.com/encode/uvicorn |
 | SQLAlchemy | Database mapping | MIT; https://github.com/sqlalchemy/sqlalchemy |

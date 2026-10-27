@@ -1,6 +1,16 @@
 # Current checkpoint
 
-Milestones 9-11: 129 local PostgreSQL tests and 34 interface tests pass. See [current delivery](search-concurrency-notifications.md) for search measurements, concurrent/retried requests, separate worker recovery and limitations. Clean-checkout hosted verification passed in [run 40198511008](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40198511008). Older checkpoints below remain historical evidence.
+October 28, 2026 (Singapore): milestones 12-14 local work passes 143 PostgreSQL-backed backend tests, 34 interface tests and five real-Chrome workflows. Alembic reports no schema drift, pip reports no broken requirements, the frontend builds, and npm audit reports zero vulnerabilities at this checkpoint. There is one upstream Starlette/TestClient HTTPX deprecation warning; it does not fail tests.
+
+The [release report](release-verification.json) records 200 local HTTPS requests across four clients and 10,031 initial fictional issues: zero unexpected statuses, median 18.27ms, p95 54.65ms, p99 93.31ms and maximum 197.98ms. Timing includes HTTP/TLS/request processing on one machine with warm sessions and keep-alive connections; it is not cloud capacity, cold-start latency or a service guarantee. The workload uses a 0.1-second worker interval; the intended free deployment uses 15 seconds.
+
+Native PostgreSQL 18.4 backup/restoration matched every table and sequence fingerprint. Fresh-process checks verified session/retry persistence, refusal of invalid release configuration, revoked restored sessions/codes, pending notification delivery exactly once and successful post-restore insertion. These are controlled drills, not scheduled off-machine backups or a measured recovery-time objective.
+
+The [browser report](browser-verification.json) records five passed workflows with no skips, failures or flaky retries. Reviewed screenshots cover 1440x960 desktop and 390x844 narrow layout; keyboard cycling/return and selected axe WCAG A/AA scans passed. This is not full accessibility certification, physical-mobile testing or multi-browser coverage. Disposable test data was isolated from existing application data.
+
+Updated clean-checkout/container CI and public free hosting remain separate outstanding gates; no deployment is claimed. Operations, limitations and reproduction commands are in [operations](operations.md) and [architecture/demo](architecture.md).
+
+Milestones 9-11 historical checkpoint: 129 local PostgreSQL tests and 34 interface tests passed. See [delivery](search-concurrency-notifications.md) for search measurements, concurrent/retried requests and worker recovery. Clean-checkout verification passed in [run 40198511008](https://github.com/NickyCKC/collaborative-issue-tracker/actions/runs/40198511008). Older checkpoints below remain historical evidence.
 
 # Verification record
 

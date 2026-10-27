@@ -36,6 +36,18 @@ class AuthRead(BaseModel):
     expires_at: datetime
 
 
+class RecoveryAuthRead(AuthRead):
+    recovery_code: str
+
+
+class PasswordConfirmation(RequestBody):
+    password: Annotated[str, StringConstraints(min_length=12, max_length=128)]
+
+
+class RecoveryInput(Credentials):
+    recovery_code: Annotated[str, StringConstraints(strip_whitespace=True, min_length=43, max_length=43)]
+
+
 class WorkspaceInput(RequestBody):
     name: Name
 

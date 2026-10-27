@@ -1,0 +1,21 @@
+# Free web instance only. DATABASE_URL must point to a separate free PostgreSQL
+# account (for example Neon Free). No paid worker or database is provisioned.
+services:
+  - type: web
+    name: collaborative-issue-tracker
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_ROLE
+        value: web
+      - key: AUTH_RATE_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: TRUSTED_PROXY_CIDRS
+        value: 127.0.0.1/32,10.0.0.0/8

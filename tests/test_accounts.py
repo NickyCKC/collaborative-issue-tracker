@@ -21,7 +21,7 @@ def register(client, username='account_one'):
 
 def test_passwords_and_session_secrets_are_not_returned_or_stored_raw(anonymous, db):
     response = register(anonymous)
-    assert set(response.json()) == {'user', 'csrf_token', 'expires_at'}
+    assert set(response.json()) == {'user', 'csrf_token', 'expires_at', 'recovery_code'}
     assert set(response.json()['user']) == {'id', 'username'}
     user = db.scalar(select(User).where(User.username == 'account_one'))
     assert user.password_hash.startswith('$argon2id$')

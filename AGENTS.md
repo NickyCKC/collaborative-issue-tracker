@@ -8,8 +8,8 @@
 - Save concise significant decisions in `docs/decisions/` with alternatives, reasons, verification, and limitations.
 - Verify meaningful workflows and failure cases. Update the milestone checklist using observed results, not intent.
 - Provide Windows PowerShell setup commands, their working directory, and expected results.
-- Keep the application local through milestones 4–5. Accounts and workspace checks exist, but public registration-abuse controls and self-service recovery are not ready. Do not expose it publicly.
-- Milestones 9-11 are authorized. Stop after milestone 11 for a walkthrough; do not begin milestone 12 or deploy.
+- Milestones 12-14 are authorized. Implement and verify the production security gates before exposing the application publicly. Resolve hosting access and costs before creating paid services.
+- Hosting must remain free. Do not add payment methods, create paid resources or enable chargeable overages.
 - Do not include personal background, credentials, database files, raw logs, dependency folders, or generated bundles in Git.
 - Keep the GitHub repository private unless publication is explicitly requested.
 - Commit coherent verified changes and push at authorized milestones/session end.

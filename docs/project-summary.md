@@ -1,6 +1,6 @@
 # Collaborative Issue Tracker
 
-Status reviewed: October 26, 2026. Milestones 1-11 are complete; milestones 12-14 remain. The application runs locally, and the repository is private. Public deployment is not yet implemented.
+Status reviewed: October 28, 2026 (Singapore). Milestones 1-11 are complete. Local release preparation, reliability verification and browser polish for 12-14 are implemented; updated CI/container checks and public free hosting remain outstanding. The application runs locally, and the repository is private. No public deployment or paid service is claimed.
 
 ## Project description
 
@@ -71,15 +71,17 @@ Verification includes actual HTTP requests through the frontend proxy, independe
 
 Query measurements used 15,000 fictional issues and explicitly excluded HTTP and concurrent load. They establish local query behavior under the recorded conditions, not production response times or supported user capacity. See [the measurements](search-measurements.json).
 
-Live browser visual inspection and full browser end-to-end verification remain incomplete. Interface interaction tests currently run in jsdom, a simulated browser environment.
+The latest local checkpoint passes **143 backend tests, 34 interface tests and five real-browser workflows**. Browser checks cover account recovery, pagination/filters/board, conflicting edits, comments/notifications, selected accessibility scans and keyboard focus. Desktop and narrow screenshots were reviewed. Automated scans do not establish full accessibility conformance.
+
+Release work adds a non-root Docker package, same-origin compiled frontend, explicit production security configuration, PostgreSQL-backed authentication limits, one-use recovery codes, readiness/worker monitoring and private structured request logs. A four-client local HTTPS workload on 10,031 fictional issues completed 200 requests with no unexpected statuses. Full table/sequence backup restoration, session/code revocation, restart/retry preservation and pending notification delivery were verified. Conditions and measured times are in [release-verification.json](release-verification.json); these are not cloud capacity or real-user results.
 
 ## Remaining work
 
 | Milestone | Yet to implement or finish |
 | --- | --- |
-| **12. Prepare and deploy** | Reproducible deployment packaging, hosted environments, automated release checks, production configuration, HTTPS and monitoring. Resolve the existing public-access gates, including registration-abuse controls and self-service account recovery, before exposing the application publicly. |
-| **13. Verify reliability and performance** | Representative simulated workloads, full-request response/error measurements, backup restoration and release-recovery verification. Existing targeted concurrency and recovery tests do not replace this broader assessment. |
-| **14. Polish and demonstrate** | Responsive-layout and accessibility verification, real-browser end-to-end checks, a reusable fictional demo workspace, and a finalized architecture guide and clean-setup walkthrough. Earlier design/setup documents already exist but do not complete this final demonstration milestone. |
+| **12. Prepare and deploy** | Observe clean-checkout/container checks, obtain free-only hosting access and deploy/verify real hosted HTTPS environments. Packaging, local production gates and monitoring are implemented. |
+| **13. Verify reliability and performance** | Confirm local workload/recovery checks in clean-checkout CI; local measurements and restoration are recorded. No cloud SLA/capacity claim. |
+| **14. Polish and demonstrate** | Confirm real-browser checks in clean-checkout CI; local browser/visual checks, fictional demo, architecture and walkthrough are implemented. |
 
 Current limitations also include explicit refreshes rather than live synchronization, in-app notifications rather than email/push delivery, and no production usage, availability or throughput claim. Those are current boundaries, not promises that every omitted feature will be added in milestones 12-14.
 
@@ -87,11 +89,11 @@ Current limitations also include explicit refreshes rather than live synchroniza
 
 **Collaborative Issue Tracker — React, TypeScript, Python, FastAPI, PostgreSQL**
 
-Full-stack project; local implementation complete through milestone 11, deployment pending.
+Full-stack project with locally verified release/recovery and browser workflows; public deployment pending.
 
 - Built a collaborative issue tracker with private workspaces, API-enforced Owner/Member permissions, expiring invitations, issue assignment, board views, comments, search and pagination.
 - Implemented version-based edit conflict detection, 24-hour retry-key protection for issue/comment creation, and transactional activity history to protect shared updates.
-- Developed a PostgreSQL-backed notification worker with bounded retries and crash recovery; verified the application with 129 backend tests, 34 interface tests and clean-checkout GitHub Actions checks.
+- Developed a PostgreSQL-backed notification worker with bounded retries and crash recovery; verified the current local application with 143 backend tests, 34 interface tests and five real-browser workflows.
 
 These bullets describe implemented work. Do not add deployment, real-user adoption, production latency, business impact or reliability claims until those have been established and recorded. Update this summary as later milestones are completed.
 

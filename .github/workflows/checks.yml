@@ -1,6 +1,10 @@
 name: Checks
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['docs/**', 'README.md', 'MILESTONES.md', 'AGENTS.md']
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -8,6 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
@@ -43,3 +48,31 @@ jobs:
       - run: npm ci
       - run: npm run test:ui
       - run: npm run build
+      - name: PostgreSQL backup client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-18
+      - name: Verify HTTPS workload and recovery
+        env:
+          PG_BIN: /usr/lib/postgresql/18/bin
+        run: python -m scripts.verify_release
+      - name: Install isolated test browser
+        run: npx playwright install --with-deps chromium
+      - name: Real-browser and accessibility checks
+        run: python -m scripts.browser_check
+      - name: Build the pinned release image
+        run: docker build --build-arg SOURCE_REVISION=${{ github.sha }} --tag tracker:check .
+      - name: Run the actual release image
+        run: python -m scripts.container_check --image tracker:check
+      - name: Retain reviewed verification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-evidence
+          path: |
+            docs/release-verification.json
+            docs/browser-verification.json
+            .local/container-check/summary.json
+            .local/browser-check/desktop.png
+            .local/browser-check/mobile.png
+            .local/browser-check/mobile-board.png
+          retention-days: 7

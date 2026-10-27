@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-10-27T15:56:39.586986+00:00",
+  "conditions": {
+    "protocol": "Verified local HTTPS with secure cookies and production middleware",
+    "clients": 4,
+    "requests_per_client": 50,
+    "generated_issues": 10000,
+    "fixture_issues": 31,
+    "percentile_method": "nearest-rank",
+    "worker_poll_seconds": 0.1,
+    "database": "Local PostgreSQL; isolated fictional databases; TLS terminates in Uvicorn for this check",
+    "limits": "One machine, warm authenticated sessions and keep-alive connections; not a production capacity or availability guarantee"
+  },
+  "total": {
+    "requests": 200,
+    "unexpected_statuses": 0,
+    "p50_ms": 18.27,
+    "p95_ms": 54.65,
+    "p99_ms": 93.31,
+    "maximum_ms": 197.98
+  },
+  "cases": {
+    "comment_create": {
+      "requests": 28,
+      "unexpected_statuses": 0,
+      "p50_ms": 26.44,
+      "p95_ms": 65.56,
+      "p99_ms": 93.31,
+      "maximum_ms": 93.31
+    },
+    "filtered_page": {
+      "requests": 24,
+      "unexpected_statuses": 0,
+      "p50_ms": 17.9,
+      "p95_ms": 23.64,
+      "p99_ms": 27.61,
+      "maximum_ms": 27.61
+    },
+    "issue_create": {
+      "requests": 28,
+      "unexpected_statuses": 0,
+      "p50_ms": 22.85,
+      "p95_ms": 167.87,
+      "p99_ms": 197.98,
+      "maximum_ms": 197.98
+    },
+    "issue_page": {
+      "requests": 120,
+      "unexpected_statuses": 0,
+      "p50_ms": 17.53,
+      "p95_ms": 23.83,
+      "p99_ms": 60.09,
+      "maximum_ms": 61.27
+    }
+  },
+  "recovery": {
+    "backup_bytes": 118737,
+    "raw_table_and_sequence_fingerprints_match": true,
+    "verified_tables": [
+      "activities",
+      "alembic_version",
+      "auth_attempts",
+      "comments",
+      "creation_requests",
+      "invitations",
+      "issues",
+      "login_sessions",
+      "memberships",
+      "notification_jobs",
+      "notifications",
+      "projects",
+      "sequences",
+      "service_heartbeats",
+      "users",
+      "workspaces"
+    ],
+    "old_sessions_and_codes_revoked": true,
+    "restart_preserved_session_and_retry_key": true,
+    "invalid_release_rejected": true,
+    "pending_job_delivered_once_after_restore": true,
+    "fresh_insert_after_restore": true
+  }
+}

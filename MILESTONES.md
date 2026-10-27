@@ -120,4 +120,31 @@ Completion means implemented and verified against the acceptance checks below. T
 - [x] Pass 129 local backend tests, 34 interface tests, build, schema/dependency checks and separate-process HTTP delivery.
 - [x] Confirm final hosted checks and push the completion record.
 
-Milestone 11 hosted checks passed; the implementation and completion evidence are pushed to the private repository. Stop after milestone 11 for the walkthrough. Milestones 12-14 remain unimplemented. Live browser visual QA remains unverified.
+### 12 - prepare and deploy
+
+- [x] Build one same-origin release with pinned dependencies and non-root Docker packaging.
+- [x] Add production configuration gates, shared authentication limits, one-use recovery codes, body limits and browser security headers.
+- [x] Verify local production HTTPS, secure cookies, sanitized errors and readiness/worker heartbeat signals.
+- [x] Prepare a free-only hosting manifest and document its sleep/notification limitations.
+- [ ] Observe updated clean-checkout CI and the actual release-container check passing.
+- [ ] Obtain hosting access with no payment methods or chargeable overages; deploy isolated hosted environments.
+- [ ] Verify actual public HTTPS, proxy/client identity, permissions/recovery, monitoring and worker delivery; record URL and commit.
+
+### 13 - reliability and performance
+
+- [x] Record a four-client, 200-request mixed HTTPS workload on 10,031 fictional issues, including response/error distributions and conditions.
+- [x] Verify process restart preserves sessions/retry keys and invalid production configuration is rejected.
+- [x] Back up and restore all tables/sequences into a fresh database; compare fingerprints.
+- [x] Revoke restored sessions/codes, verify pending delivery occurs once, and confirm fresh inserts work.
+- [x] Document safe backup/release recovery steps and limits; no cloud capacity or recovery-time guarantee.
+- [ ] Confirm the same recovery checks from the clean-checkout CI environment.
+
+### 14 - polish and demonstrate
+
+- [x] Pass five real-browser workflows for accounts/recovery, pagination/filtering, conflicting edits, comments/notifications and responsive/keyboard behavior.
+- [x] Review desktop and 390px screenshots; fix observed contrast and dialog-focus defects.
+- [x] Run axe scans on selected login/recovery/desktop/narrow-board states with zero reported violations; document limited scope.
+- [x] Provide an atomic fictional demo seed, architecture guide and Windows clean-setup/demo walkthrough.
+- [ ] Confirm real-browser checks in clean-checkout CI.
+
+Milestones 12-14 have local implementation and evidence in [operations](docs/operations.md), [architecture](docs/architecture.md), [release measurements](docs/release-verification.json) and [browser evidence](docs/browser-verification.json). Completion checkboxes remain open until the stated outstanding gates pass. No paid service or public deployment is claimed.

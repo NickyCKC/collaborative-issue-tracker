@@ -1,0 +1,28 @@
+{
+  "recorded_at": "2026-10-27T16:01:04.857224+00:00",
+  "browser": "Playwright: chrome on win32",
+  "frontend": "Compiled production assets; isolated local HTTP development-cookie profile",
+  "counts": {
+    "startTime": "2026-10-27T16:00:51.441Z",
+    "duration": 12723.067,
+    "expected": 5,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "checks": [
+    "registration/recovery",
+    "pagination/filters/board",
+    "competing edits",
+    "comments/notifications/delivery",
+    "WCAG 2 A/AA and 2.1 AA axe checks",
+    "responsive overflow",
+    "keyboard dialog focus"
+  ],
+  "screenshots": [
+    "desktop.png",
+    "mobile.png",
+    "mobile-board.png"
+  ],
+  "limits": "Automated checks and reviewed screenshots do not establish complete accessibility conformance. Public HTTPS deployment is a separate gate."
+}
