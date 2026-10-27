@@ -1,6 +1,6 @@
 # Collaborative Issue Tracker
 
-Status reviewed: October 28, 2026 (Singapore). Milestones 1-11 and 13-14 are complete. Milestone 12 release preparation is verified locally and in clean-checkout/container CI; public free hosting remains outstanding. The application runs locally, and the repository is private. No public deployment or paid service is claimed.
+Status reviewed: October 28, 2026 (Singapore). Milestones 1-11 and 13-14 are complete. Milestone 12 release preparation is verified locally and in clean-checkout/container CI; public hosting is deferred at the user's request. The application runs locally, and the repository is private. No public deployment or paid service is claimed.
 
 ## Project description
 

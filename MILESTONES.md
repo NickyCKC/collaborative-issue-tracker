@@ -122,6 +122,8 @@ Completion means implemented and verified against the acceptance checks below. T
 
 ### 12 - prepare and deploy
 
+Public deployment is deferred at the user's request (October 28, 2026). Keep the application local. The remaining hosting checks below stay unchecked; resuming public deployment requires a new instruction and must remain free.
+
 - [x] Build one same-origin release with pinned dependencies and non-root Docker packaging.
 - [x] Add production configuration gates, shared authentication limits, one-use recovery codes, body limits and browser security headers.
 - [x] Verify local production HTTPS, secure cookies, sanitized errors and readiness/worker heartbeat signals.

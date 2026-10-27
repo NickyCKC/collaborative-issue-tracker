@@ -1,6 +1,6 @@
 # Release, monitoring and recovery
 
-Run the PowerShell commands below from the repository root. The application remains local; no public service has been created. Hosting must cost $0 and must not require a payment method or enable paid overages.
+Run the PowerShell commands below from the repository root. The application remains local; no public service has been created. Public deployment is deferred at the user's request as of October 28, 2026. The hosting instructions below are a future plan, not authorization to create services. If resumed, hosting must cost $0 and must not require a payment method or enable paid overages.
 
 ## Run the built application locally
 
