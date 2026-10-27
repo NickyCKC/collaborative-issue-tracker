@@ -6,6 +6,8 @@ The [release report](release-verification.json) records 200 local HTTPS requests
 
 Native PostgreSQL 18.4 backup/restoration matched every table and sequence fingerprint. Fresh-process checks verified session/retry persistence, refusal of invalid release configuration, revoked restored sessions/codes, pending notification delivery exactly once and successful post-restore insertion. These are controlled drills, not scheduled off-machine backups or a measured recovery-time objective.
 
+After migration 007, every pre-existing column/row in users, workspaces, memberships, projects, issues, comments, activities and invitations matched the pre-migration local snapshot. The existing development API was restarted on the current code and `/api/ready` reported database, schema and worker healthy. The snapshot is retained; it is not included in Git.
+
 The [browser report](browser-verification.json) records five passed workflows with no skips, failures or flaky retries. Reviewed screenshots cover 1440x960 desktop and 390x844 narrow layout; keyboard cycling/return and selected axe WCAG A/AA scans passed. This is not full accessibility certification, physical-mobile testing or multi-browser coverage. Disposable test data was isolated from existing application data.
 
 Updated clean-checkout/container CI and public free hosting remain separate outstanding gates; no deployment is claimed. Operations, limitations and reproduction commands are in [operations](operations.md) and [architecture/demo](architecture.md).
