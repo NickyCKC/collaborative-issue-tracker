@@ -1,10 +1,10 @@
 {
-  "recorded_at": "2026-10-27T16:01:04.857224+00:00",
+  "recorded_at": "2026-10-28T15:24:21.603530+00:00",
   "browser": "Playwright: chrome on win32",
   "frontend": "Compiled production assets; isolated local HTTP development-cookie profile",
   "counts": {
-    "startTime": "2026-10-27T16:00:51.441Z",
-    "duration": 12723.067,
+    "startTime": "2026-10-28T15:24:10.272Z",
+    "duration": 10819.638,
     "expected": 5,
     "skipped": 0,
     "unexpected": 0,
@@ -22,7 +22,9 @@
   "screenshots": [
     "desktop.png",
     "mobile.png",
-    "mobile-board.png"
+    "mobile-board.png",
+    "mobile-filters.png",
+    "mobile-list-row.png"
   ],
   "limits": "Automated checks and reviewed screenshots do not establish complete accessibility conformance. Public HTTPS deployment is a separate gate."
 }

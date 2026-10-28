@@ -1,5 +1,7 @@
 # Current checkpoint
 
+Walkthrough layout follow-up: narrow list titles now keep their own row, with wrapping metadata underneath; Search stacks beneath its input up to 850px. The regression check reproduced insufficient title space before the fix and passes at 320/390/561/640/850px afterward. The frontend build, 34 interface tests and five real-browser workflows pass locally, including selected axe scans and keyboard checks. New 390px row/filter screenshots were visually reviewed. The CI run linked below remains the earlier release checkpoint until the follow-up run completes.
+
 October 28, 2026 (Singapore): milestones 12-14 local work passes 143 PostgreSQL-backed backend tests, 34 interface tests and five real-Chrome workflows. Alembic reports no schema drift, pip reports no broken requirements, the frontend builds, and npm audit reports zero vulnerabilities at this checkpoint. There is one upstream Starlette/TestClient HTTPX deprecation warning; it does not fail tests.
 
 The [release report](release-verification.json) records 200 local HTTPS requests across four clients and 10,031 initial fictional issues: zero unexpected statuses, median 18.27ms, p95 54.65ms, p99 93.31ms and maximum 197.98ms. Timing includes HTTP/TLS/request processing on one machine with warm sessions and keep-alive connections; it is not cloud capacity, cold-start latency or a service guarantee. The workload uses a 0.1-second worker interval; the intended free deployment uses 15 seconds.

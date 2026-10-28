@@ -264,8 +264,8 @@ export default function Tracker({ auth, onExpired, onLogout }: { auth: Auth; onE
                   <button className="issue-main" onClick={() => setModal({ kind: 'issue', issue })} aria-label={`Open issue ${issue.title}`}>
                     <span className={`status-icon ${issue.status}`} aria-hidden="true">{issue.status === 'done' ? '✓' : issue.status === 'in_progress' ? '◐' : '○'}</span>
                     <span className="issue-copy"><span className="issue-id">ISS-{issue.id}</span><strong>{issue.title}</strong></span>
-                    <span className={`status-badge ${issue.status}`}>{statusLabels[issue.status]}</span>
-                    <span className={`priority ${issue.priority}`}>{issue.priority}</span><span className="assignee">{members.find(member => member.user_id === issue.assignee_id)?.username ?? 'Unassigned'}</span>
+                    <span className="issue-meta"><span className={`status-badge ${issue.status}`}>{statusLabels[issue.status]}</span>
+                    <span className={`priority ${issue.priority}`}>{issue.priority}</span><span className="assignee">{members.find(member => member.user_id === issue.assignee_id)?.username ?? 'Unassigned'}</span></span>
                   </button>
                   <button className="icon-button delete-issue" aria-label={`Delete issue ${issue.title}`} onClick={() => setModal({ kind: 'delete-issue', issue })}>×</button>
                 </li>)}</ul>}

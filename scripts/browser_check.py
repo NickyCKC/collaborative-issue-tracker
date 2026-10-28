@@ -40,7 +40,7 @@ def main():
         frontend='Compiled production assets; isolated local HTTP development-cookie profile',
         counts=report['stats'], checks=['registration/recovery', 'pagination/filters/board', 'competing edits',
             'comments/notifications/delivery', 'WCAG 2 A/AA and 2.1 AA axe checks', 'responsive overflow', 'keyboard dialog focus'],
-        screenshots=['desktop.png', 'mobile.png', 'mobile-board.png'],
+        screenshots=['desktop.png', 'mobile.png', 'mobile-board.png', 'mobile-filters.png', 'mobile-list-row.png'],
         limits='Automated checks and reviewed screenshots do not establish complete accessibility conformance. Public HTTPS deployment is a separate gate.')
     Path('docs/browser-verification.json').write_text(json.dumps(evidence, indent=2)+'\n', encoding='utf-8')
     print('PASS: real-browser flows, axe checks, desktop/mobile layout and keyboard focus.')

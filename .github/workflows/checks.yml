@@ -78,4 +78,6 @@ jobs:
             .local/browser-check/desktop.png
             .local/browser-check/mobile.png
             .local/browser-check/mobile-board.png
+            .local/browser-check/mobile-filters.png
+            .local/browser-check/mobile-list-row.png
           retention-days: 7
