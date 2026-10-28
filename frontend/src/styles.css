@@ -144,6 +144,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid #315c49; outline-
 .text-button { background: none; border: 0; padding: 5px 0; color: var(--green); font-size: 12px; text-align: left; }
 .text-button:hover { text-decoration: underline; }
 .auth-card > .small { margin-top: 18px; font-size: 11px; }
+.auth-card > .text-button { display: block; margin-top: 6px; }
 .field-help { font-size: 11px; margin: -10px 0 17px; }
 .auth-message { background: #edf1e7; padding: 10px; border-radius: 5px; margin-top: 15px; font-size: 12px; }
 .workspace-controls { margin: 30px 6px 22px; }
