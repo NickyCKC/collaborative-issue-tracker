@@ -195,6 +195,17 @@ test('desktop/mobile accessibility, overflow and keyboard dialog focus', async (
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.screenshot({ path: join(process.env.E2E_ARTIFACTS!, 'mobile.png') })
   await page.getByRole('button', { name: 'Board view' }).click()
+  for (const width of [320, 390, 561, 640, 850, 851, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const readable = await page.locator('.board-card .issue-main').evaluateAll(buttons => buttons.every(button => {
+      const [metadata, title, assignee] = Array.from(button.querySelector('.issue-copy')!.children).map(element => element.getBoundingClientRect())
+      return title.width >= button.getBoundingClientRect().width * .8 && metadata.bottom <= title.top + 1 && title.bottom <= assignee.top + 1
+    }))
+    expect(readable, `Board card titles have their own full-width row at ${width}px`).toBeTruthy()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+  }
+  await page.locator('.board-card').first().screenshot({ path: join(process.env.E2E_ARTIFACTS!, 'desktop-board-card.png') })
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.locator('.board').scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   const mobile = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
